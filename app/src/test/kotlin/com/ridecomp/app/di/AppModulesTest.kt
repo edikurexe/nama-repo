@@ -34,6 +34,7 @@ import com.ridecomp.core.source.AppRestarter
 import com.ridecomp.core.source.BatteryLevelSource
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.source.DispatcherProvider
+import com.ridecomp.core.source.ElevationDemSource
 import com.ridecomp.core.source.GpxDocumentSource
 import com.ridecomp.core.source.LocationSource
 import com.ridecomp.core.source.Logger
@@ -64,6 +65,7 @@ import com.ridecomp.core.testing.FakeBikeComponentRepository
 import com.ridecomp.core.testing.FakeBikeRepository
 import com.ridecomp.core.testing.FakeBleScanner
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeElevationDemSource
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
 import com.ridecomp.core.testing.FakeGpxDocumentSource
@@ -203,6 +205,7 @@ class AppModulesTest {
         single<IncidentRepository> { FakeIncidentRepository() }
         single<AccelerometerSource> { FakeAccelerometerSource() }
         single<PressureSource> { FakePressureSource() }
+        single<ElevationDemSource> { FakeElevationDemSource() }
         single<BackupDatabase> { FakeBackupDatabase(tempDir) }
         single<BackupFiles> { FakeBackupFiles(tempDir) }
         single<BackupStateRepository> { FakeBackupStateRepository() }

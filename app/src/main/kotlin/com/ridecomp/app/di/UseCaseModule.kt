@@ -14,6 +14,7 @@ import com.ridecomp.core.usecase.ClearMapCacheUseCase
 import com.ridecomp.core.usecase.ClearShareCardsUseCase
 import com.ridecomp.core.usecase.CompleteOnboardingUseCase
 import com.ridecomp.core.usecase.CompleteStravaAuthUseCase
+import com.ridecomp.core.usecase.CorrectActivityElevationUseCase
 import com.ridecomp.core.usecase.CreateBackupUseCase
 import com.ridecomp.core.usecase.CreateSegmentFromActivityUseCase
 import com.ridecomp.core.usecase.CreateSegmentFromClimbUseCase
@@ -206,6 +207,7 @@ val useCaseModule = module {
     factory { LoadRideChartUseCase(get()) }
     factory { LoadActivityAnalysisUseCase(get(), get(), get(), get(), get()) }
     factory { HasBarometerUseCase(get()) }
+    factory { CorrectActivityElevationUseCase(get(), get(), get()) }
     factory { EstimateFtpUseCase(get(), get(), get(), get()) }
     factory { ExportFitUseCase(get(), get(), get(), get(), get()) }
     factory { ExportGpxUseCase(get(), get(), get()) }

@@ -130,5 +130,53 @@ class ElevationTrackerTest {
         assertEquals(0.0, BarometricAltitude.altitudeM(1_013.25), absoluteTolerance = 1e-6)
         // ISA: 898.76 hPa at 1000 m.
         assertEquals(1_000.0, BarometricAltitude.altitudeM(898.76), absoluteTolerance = 2.0)
+        assertTrue(BarometricAltitude.isValidPressure(1_013.25))
+        assertTrue(!BarometricAltitude.isValidPressure(0.0))
+        assertTrue(!BarometricAltitude.isValidPressure(Double.NaN))
+    }
+
+    @Test
+    fun `drift during a pause is never counted when riding resumes`() {
+        val tracker = ElevationTracker(AltitudeSource.GPS)
+        (0..40).forEach { tracker.add(100.0, null, distanceM = it * 6.0, isMoving = true) }
+        // Stopped at a cafe while GPS drifts +45 m.
+        (41..120).forEach { tracker.add(145.0, null, distanceM = 240.0, isMoving = false) }
+        // Ride resumes on flat ground at the drifted reading.
+        (121..180).forEach { tracker.add(145.0, null, distanceM = 240.0 + (it - 120) * 6.0, isMoving = true) }
+
+        assertEquals(0.0, tracker.snapshot().ascentM)
+        assertEquals(0.0, tracker.snapshot().descentM)
+    }
+
+    @Test
+    fun `wild cold-start gps altitude during warm-up adds no fake climb`() {
+        val tracker = ElevationTracker(AltitudeSource.GPS)
+        // First 3 readings are cold-start 0 m before 3D lock settles at 120 m.
+        (0..2).forEach { tracker.add(0.0, null, distanceM = it * 5.0, isMoving = true) }
+        (3..90).forEach { tracker.add(120.0, null, distanceM = it * 5.0, isMoving = true) }
+
+        assertEquals(0.0, tracker.snapshot().ascentM)
+    }
+
+    @Test
+    fun `gps drift without horizontal movement adds no ascent`() {
+        val tracker = ElevationTracker(AltitudeSource.GPS)
+        (0..20).forEach { tracker.add(100.0, null, distanceM = it * 5.0, isMoving = true) }
+        // Standing still (before auto-pause) while altitude climbs +30 m.
+        (21..100).forEach { tracker.add(100.0 + (it - 20) * 0.4, null, distanceM = 100.0, isMoving = true) }
+
+        assertEquals(0.0, tracker.snapshot().ascentM)
+    }
+
+    @Test
+    fun `single-sample barometer spike adds no ascent`() {
+        val tracker = ElevationTracker(AltitudeSource.BAROMETER)
+        (0..60).forEach { second ->
+            val raw = if (second == 30) 1_000.0 else 100.0
+            tracker.add(raw, gpsAltitudeM = 100.0, distanceM = second * 6.0, isMoving = true)
+        }
+
+        assertEquals(0.0, tracker.snapshot().ascentM)
+        assertEquals(0.0, tracker.snapshot().descentM)
     }
 }

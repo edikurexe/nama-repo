@@ -383,6 +383,29 @@ class RideRecorderTest {
 
         assertNull(sim.live().reminder)
     }
+
+    @Test
+    fun `gps fixes with poor vertical accuracy are ignored for elevation`() {
+        val recorder = RideRecorder(RideSettings(drinkIntervalMin = null, eatIntervalMin = null), AltitudeSource.GPS)
+        recorder.handle(RideAction.START, START_MS)
+        var northM = 0.0
+        var nowMs = START_MS
+        repeat(90) { second ->
+            nowMs += 1_000
+            northM += 6.0
+            val isBadVertical = second in 30..60
+            val alt = if (isBadVertical) 500.0 else 100.0
+            val vAcc = if (isBadVertical) 80.0 else 5.0
+            recorder.onLocation(
+                LocationFix(nowMs, -7.0 + northM * METER_IN_LAT_DEG, 110.0, alt, 5.0, 6.0, verticalAccuracyM = vAcc),
+            )
+            recorder.tick(nowMs)
+        }
+
+        val live = recorder.tick(nowMs).live
+        assertEquals(0.0, live.elevation.ascentM)
+        assertTrue(live.distanceM > 450.0, "distance should still be tracked: ${live.distanceM}")
+    }
 }
 
 class TrackPointBufferTest {

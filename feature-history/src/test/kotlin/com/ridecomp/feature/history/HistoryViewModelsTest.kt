@@ -11,10 +11,12 @@ import com.ridecomp.core.model.StravaStatus
 import com.ridecomp.core.model.StravaUpload
 import com.ridecomp.core.model.StravaUploadState
 import com.ridecomp.core.repository.NewActivity
+import com.ridecomp.core.source.DemLookupError
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBestEffortRepository
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeElevationDemSource
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
 import com.ridecomp.core.testing.FakeGuideRepository
@@ -30,6 +32,7 @@ import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
+import com.ridecomp.core.usecase.CorrectActivityElevationUseCase
 import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
 import com.ridecomp.core.usecase.EstimateFtpUseCase
@@ -106,6 +109,7 @@ class HistoryViewModelsTest {
 
     private val stravaStore = FakeStravaAccountStore()
     private val stravaUploads = FakeStravaUploadRepository()
+    private val demSource = FakeElevationDemSource()
 
     private suspend fun savedRide(startedAt: Long): Long {
         val id = repository.create(NewActivity("u$startedAt", "Ride $startedAt", startedAt))
@@ -170,6 +174,11 @@ class HistoryViewModelsTest {
             dismissTip = DismissTipUseCase(guide),
             // The test phone has no barometer: climbing is shown as an estimate (D-148).
             hasBarometer = HasBarometerUseCase(FakePressureSource()),
+            correctElevation = CorrectActivityElevationUseCase(
+                repository,
+                demSource,
+                TestDispatcherProvider(dispatcher),
+            ),
         )
         val strava = ActivityStravaUseCases(
             ObserveStravaStatusUseCase(stravaStore, FakeStravaApi.SETUP),
@@ -334,6 +343,69 @@ class HistoryViewModelsTest {
         val id = savedRide(FakeClock.DEFAULT_START_MS)
 
         assertEquals("RideComp_20260101_0000.fit", detailViewModel(id).suggestedFileName(ExportFormat.FIT))
+    }
+
+    @Test
+    fun `dem elevation correction updates totals and notifies the rider`() = runTest {
+        val id = repository.create(NewActivity("u-dem", "Flat Ride", FakeClock.DEFAULT_START_MS))
+        repository.finish(
+            id,
+            "Flat Ride",
+            RideTotals(distanceM = 1_000.0, movingS = 200, ascentM = 650.0, descentM = 620.0),
+            FakeClock.DEFAULT_START_MS + 200_000L,
+        )
+        repository.appendSamples(
+            id,
+            (0..20).map { step ->
+                RideSample(
+                    timeMs = step * 10_000L,
+                    latDeg = -7.0 + step * 0.0005,
+                    lonDeg = 110.0,
+                    altitudeM = 100.0 + (step % 3) * 50.0,
+                    distanceM = step * 50.0,
+                )
+            },
+        )
+        demSource.elevationOf = { 50.0 }
+        val viewModel = detailViewModel(id)
+
+        viewModel.onEvent(ActivityDetailUiEvent.CorrectElevation)
+
+        val state = viewModel.uiState.value
+        assertEquals(FileMessage.ELEVATION_CORRECTED, state.message)
+        assertTrue(state.isElevationCorrected)
+        assertEquals(0.0, state.activity?.totals?.ascentM)
+        assertFalse(state.isCorrectingElevation)
+    }
+
+    @Test
+    fun `offline dem elevation correction reports offline without changing totals`() = runTest {
+        val id = repository.create(NewActivity("u-off", "Ride", FakeClock.DEFAULT_START_MS))
+        repository.finish(
+            id,
+            "Ride",
+            RideTotals(distanceM = 500.0, movingS = 100, ascentM = 40.0),
+            FakeClock.DEFAULT_START_MS + 100_000L,
+        )
+        repository.appendSamples(
+            id,
+            (0..10).map { step ->
+                RideSample(
+                    timeMs = step * 10_000L,
+                    latDeg = -7.0 + step * 0.0005,
+                    lonDeg = 110.0,
+                    altitudeM = 100.0,
+                    distanceM = step * 50.0,
+                )
+            },
+        )
+        demSource.error = DemLookupError.OFFLINE
+        val viewModel = detailViewModel(id)
+
+        viewModel.onEvent(ActivityDetailUiEvent.CorrectElevation)
+
+        assertEquals(FileMessage.ELEVATION_OFFLINE, viewModel.uiState.value.message)
+        assertEquals(40.0, repository.get(id)?.totals?.ascentM)
     }
 }
 

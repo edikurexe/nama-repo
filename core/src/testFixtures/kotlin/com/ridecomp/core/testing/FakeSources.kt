@@ -8,11 +8,17 @@ import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.model.LocationFix
 import com.ridecomp.core.model.PressureReading
 import com.ridecomp.core.source.BatteryLevelSource
+import com.ridecomp.core.source.DemLookupError
+import com.ridecomp.core.source.ElevationDemSource
+import com.ridecomp.core.source.ElevationQueryPoint
 import com.ridecomp.core.source.LocationSource
 import com.ridecomp.core.source.MapCacheSource
 import com.ridecomp.core.source.NetworkStatusSource
 import com.ridecomp.core.source.PressureSource
 import com.ridecomp.core.source.RideController
+import com.ridecomp.core.util.Outcome
+import com.ridecomp.core.util.asFailure
+import com.ridecomp.core.util.asSuccess
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -116,4 +122,19 @@ public class FakeBatteryLevelSource(public var status: BatteryStatus? = BatteryS
 /** A barometer, or none ([hasBarometer] false, the default: most low-end phones, D-148). */
 public class FakePressureSource(override val hasBarometer: Boolean = false) : PressureSource {
     override fun readings(): Flow<PressureReading> = emptyFlow()
+}
+
+/** Fake DEM service for tests: returns [elevationOf] per coordinate or [error] when set. */
+public class FakeElevationDemSource(
+    public var elevationOf: (ElevationQueryPoint) -> Double? = { 100.0 },
+    public var error: DemLookupError? = null,
+) : ElevationDemSource {
+    public val queries: MutableList<List<ElevationQueryPoint>> = mutableListOf()
+
+    override suspend fun elevationsM(points: List<ElevationQueryPoint>): Outcome<List<Double?>, DemLookupError> {
+        queries += points
+        val failure = error
+        if (failure != null) return failure.asFailure()
+        return points.map(elevationOf).asSuccess()
+    }
 }

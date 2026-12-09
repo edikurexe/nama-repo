@@ -60,6 +60,7 @@ class AndroidLocationSource(private val context: Context, private val clock: Clo
             altitudeM = if (hasAltitude()) altitude else null,
             accuracyM = if (hasAccuracy()) accuracy.toDouble() else null,
             speedMps = if (hasSpeed()) speed.toDouble() else null,
+            verticalAccuracyM = if (hasVerticalAccuracy()) verticalAccuracyMeters.toDouble() else null,
         )
     }
 

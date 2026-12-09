@@ -5,6 +5,7 @@ import com.ridecomp.core.config.Units
 import com.ridecomp.core.util.RingBuffer
 import com.ridecomp.core.util.RollingAverage
 import com.ridecomp.core.util.RollingMedian
+import kotlin.math.abs
 import kotlin.math.pow
 
 /** Where an altitude value came from; decides the ascent hysteresis (05-DATA-MODEL §3.5). */
@@ -22,6 +23,10 @@ public data class ElevationSnapshot(
 
 /** Converts barometric pressure to altitude with the standard atmosphere formula. */
 public object BarometricAltitude {
+    public fun isValidPressure(pressureHpa: Double): Boolean =
+        pressureHpa.isFinite() &&
+            pressureHpa in ElevationConfig.MIN_VALID_PRESSURE_HPA..ElevationConfig.MAX_VALID_PRESSURE_HPA
+
     public fun altitudeM(pressureHpa: Double): Double = ElevationConfig.BAROMETRIC_SCALE_M *
         (1.0 - (pressureHpa / ElevationConfig.SEA_LEVEL_PRESSURE_HPA).pow(ElevationConfig.BAROMETRIC_EXPONENT))
 }
@@ -30,19 +35,24 @@ public object BarometricAltitude {
  * Smoothed altitude, total ascent/descent with hysteresis and grade (05-DATA-MODEL §3.5).
  *
  * - Source: barometer when present (offset calibrated once to the first GPS altitude), else GPS.
- * - Smoothing: barometer 10 s moving average; GPS 30 s median, then at most 0.5 m per sample (D-148).
- * - Ascent: an anchor moves only when altitude changed by ≥ threshold (2 m barometer / 10 m GPS),
- *   so noise is never counted.
+ * - Smoothing: barometer 5 s median + 10 s moving average; GPS 30 s median, warm-up before locking
+ *   the ascent anchor, then at most 0.5 m per sample (D-148).
+ * - Ascent: an anchor moves only when altitude changed by ≥ threshold (3 m barometer / 10 m GPS) over
+ *   a physically plausible horizontal distance; while paused the anchor follows drift so resuming never
+ *   counts standstill drift as climbing.
  * - Grade: Δalt / Δdist over the last ~50 m (≥ 30 m covered), clamped to ±30 %.
  *
  * Feed one value per second; all buffers are bounded (MEM-05).
  */
 public class ElevationTracker(private val source: AltitudeSource) {
+    private val barometerMedian = RollingMedian(ElevationConfig.BAROMETER_MEDIAN_WINDOW_S)
     private val smoother = RollingAverage(ElevationConfig.SMOOTHING_WINDOW_S)
     private val gpsMedian = RollingMedian(ElevationConfig.GPS_SMOOTHING_WINDOW_S)
     private var gpsFilteredM: Double? = null
+    private var gpsSampleCount = 0
     private val gradeWindow = RingBuffer<Pair<Double, Double>>(ElevationConfig.GRADE_BUFFER_SIZE)
     private var anchorM: Double? = null
+    private var anchorDistanceM: Double? = null
     private var barometerOffsetM: Double? = null
     private var ascentM = 0.0
     private var descentM = 0.0
@@ -76,7 +86,7 @@ public class ElevationTracker(private val source: AltitudeSource) {
             calibrateOffsetOnce(raw, gpsAltitudeM)
             val smoothed = smooth(calibrate(raw))
             altitudeM = smoothed
-            if (smoothed != null) updateTotals(smoothed, isMoving)
+            if (smoothed != null && isAnchorReady()) updateTotals(smoothed, distanceM, isMoving)
             if (smoothed != null && isMoving) updateGrade(smoothed, distanceM)
         }
         return snapshot()
@@ -84,14 +94,21 @@ public class ElevationTracker(private val source: AltitudeSource) {
 
     public fun snapshot(): ElevationSnapshot = ElevationSnapshot(altitudeM, ascentM, descentM, gradePercent)
 
+    private fun isAnchorReady(): Boolean =
+        source == AltitudeSource.BAROMETER || gpsSampleCount >= ElevationConfig.GPS_WARMUP_SAMPLES
+
     private fun smooth(valueM: Double): Double? = when (source) {
         AltitudeSource.BAROMETER -> {
-            smoother.add(valueM)
+            barometerMedian.add(valueM)
+            val median = barometerMedian.medianOrNull() ?: return null
+            smoother.add(median)
             smoother.averageOrNull()
         }
         AltitudeSource.GPS -> {
+            gpsSampleCount++
             gpsMedian.add(valueM)
-            gpsMedian.medianOrNull()?.let(::limitGpsStep)
+            val median = gpsMedian.medianOrNull() ?: return null
+            if (gpsSampleCount < ElevationConfig.GPS_WARMUP_SAMPLES) median else limitGpsStep(median)
         }
     }
 
@@ -117,26 +134,45 @@ public class ElevationTracker(private val source: AltitudeSource) {
         val gps = gpsAltitudeM?.takeIf { it.isFinite() }
         if (source == AltitudeSource.BAROMETER && barometerOffsetM == null && gps != null) {
             barometerOffsetM = gps - rawM
+            barometerMedian.clear()
             smoother.clear()
             gradeWindow.clear()
             anchorM = null
+            anchorDistanceM = null
         }
     }
 
-    private fun updateTotals(smoothedM: Double, isMoving: Boolean) {
-        val anchor = anchorM
-        when {
-            anchor == null -> anchorM = smoothedM
-            !isMoving -> Unit
-            smoothedM - anchor >= thresholdM -> {
-                ascentM += smoothedM - anchor
-                anchorM = smoothedM
-            }
-            anchor - smoothedM >= thresholdM -> {
-                descentM += anchor - smoothedM
-                anchorM = smoothedM
-            }
+    private fun updateTotals(smoothedM: Double, distanceM: Double, isMoving: Boolean) {
+        if (!isMoving) {
+            // Follow drift while stopped so resuming never turns pause drift into fake ascent/descent.
+            anchorM = smoothedM
+            anchorDistanceM = distanceM
+            return
         }
+        val anchor = anchorM
+        val anchorDist = anchorDistanceM
+        if (anchor == null || anchorDist == null) {
+            anchorM = smoothedM
+            anchorDistanceM = distanceM
+            return
+        }
+        val deltaAlt = smoothedM - anchor
+        if (abs(deltaAlt) < thresholdM) return
+        val deltaDist = (distanceM - anchorDist).coerceAtLeast(0.0)
+        if (isStepPlausible(deltaAlt, deltaDist)) {
+            if (deltaAlt > 0.0) ascentM += deltaAlt else descentM += -deltaAlt
+        }
+        anchorM = smoothedM
+        anchorDistanceM = distanceM
+    }
+
+    private fun isStepPlausible(deltaAlt: Double, deltaDist: Double): Boolean {
+        if (deltaDist < ElevationConfig.MIN_DISTANCE_FOR_ELEVATION_M) return false
+        if (source == AltitudeSource.GPS) {
+            val gradePercent = abs(deltaAlt) / deltaDist * Units.PERCENT
+            if (gradePercent > ElevationConfig.MAX_PLAUSIBLE_CLIMB_GRADE_PERCENT) return false
+        }
+        return true
     }
 
     private fun updateGrade(smoothedM: Double, distanceM: Double) {

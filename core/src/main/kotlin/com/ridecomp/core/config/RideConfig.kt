@@ -116,16 +116,30 @@ public object AutoPauseConfig {
 /** Elevation, ascent and grade (05-DATA-MODEL §3.5). */
 public object ElevationConfig {
     public const val SMOOTHING_WINDOW_S: Int = 10
-    public const val HYSTERESIS_BAROMETER_M: Double = 2.0
+    public const val BAROMETER_MEDIAN_WINDOW_S: Int = 5
+    public const val HYSTERESIS_BAROMETER_M: Double = 3.0
+
+    /** Valid atmospheric pressure range (hPa): ~9 000 m altitude to below sea level; rejects sensor 0-spikes. */
+    public const val MIN_VALID_PRESSURE_HPA: Double = 300.0
+    public const val MAX_VALID_PRESSURE_HPA: Double = 1_100.0
 
     /**
      * GPS altitude without a barometer wanders tens of meters and spikes by hundreds (D-148): a 30 s
-     * median, at most 0.5 m of change per 1 s sample (a steep climb on a bike is ~0.4 m/s) and a 10 m
-     * hysteresis. It still over-counts on such phones, so the ascent is shown as an estimate.
+     * median, at most 0.5 m of change per 1 s sample (a steep climb on a bike is ~0.4 m/s), a 10 s
+     * warm-up before locking the ascent anchor, vertical accuracy filtering and a 10 m hysteresis.
      */
     public const val GPS_SMOOTHING_WINDOW_S: Int = 30
+    public const val GPS_WARMUP_SAMPLES: Int = 10
+    public const val GPS_MAX_VERTICAL_ACCURACY_M: Double = 25.0
     public const val GPS_MAX_ALTITUDE_STEP_M: Double = 0.5
     public const val HYSTERESIS_GPS_M: Double = 10.0
+
+    /** Minimum horizontal travel before counting an elevation step (blocks stationary drift before auto-pause). */
+    public const val MIN_DISTANCE_FOR_ELEVATION_M: Double = 10.0
+
+    /** GPS elevation step steeper than this over [MIN_DISTANCE_FOR_ELEVATION_M] is vertical error, not a climb. */
+    public const val MAX_PLAUSIBLE_CLIMB_GRADE_PERCENT: Double = 30.0
+
     public const val GRADE_WINDOW_M: Double = 50.0
     public const val GRADE_MIN_DISTANCE_M: Double = 30.0
     public const val GRADE_LIMIT_PERCENT: Double = 30.0
@@ -137,6 +151,20 @@ public object ElevationConfig {
     public const val SEA_LEVEL_PRESSURE_HPA: Double = 1_013.25
     public const val BAROMETRIC_SCALE_M: Double = 44_330.0
     public const val BAROMETRIC_EXPONENT: Double = 1.0 / 5.255
+}
+
+/** Post-ride DEM elevation correction via Open-Meteo Copernicus DEM (HTTPS, no API key). */
+public object DemConfig {
+    public const val API_BASE_URL: String = "https://api.open-meteo.com/v1/elevation"
+    public const val MAX_BATCH_SIZE: Int = 100
+    public const val SAMPLE_SPACING_M: Double = 50.0
+    public const val MAX_QUERY_POINTS: Int = 2_000
+    public const val HYSTERESIS_M: Double = 3.0
+    public const val CONNECT_TIMEOUT_MS: Int = 10_000
+    public const val READ_TIMEOUT_MS: Int = 15_000
+    public const val MAX_RESPONSE_BYTES: Int = 128 * 1_024
+    public const val MIN_VALID_ELEVATION_M: Double = -500.0
+    public const val MAX_VALID_ELEVATION_M: Double = 9_000.0
 }
 
 /** Laps (01-PRD F-12). */

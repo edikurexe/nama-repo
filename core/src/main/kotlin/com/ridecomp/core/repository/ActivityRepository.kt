@@ -45,6 +45,9 @@ public interface ActivityRepository {
 
     public suspend fun rename(activityId: Long, name: String)
 
+    /** Replaces stored elevation gain/loss (e.g. after post-ride DEM elevation correction). */
+    public suspend fun updateElevation(activityId: Long, ascentM: Double, descentM: Double)
+
     public suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long)
 
     public suspend fun get(activityId: Long): Activity?

@@ -10,7 +10,21 @@ import org.koin.dsl.module
 /** ViewModels of the history feature; use cases come from the app graph. */
 val historyFeatureModule = module {
     factory {
-        ActivityDetailUseCases(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+        ActivityDetailUseCases(
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+            get(),
+        )
     }
     viewModel { HistoryViewModel(get(), get(), get(), get(), get(), get()) }
     factory { ActivityStravaUseCases(get(), get(), get()) }

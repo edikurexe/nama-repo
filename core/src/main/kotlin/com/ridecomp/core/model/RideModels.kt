@@ -9,6 +9,8 @@ public data class LocationFix(
     val accuracyM: Double?,
     /** Device-reported speed, when the receiver provides it. */
     val speedMps: Double?,
+    /** Vertical accuracy in meters (Android 8+), null when the receiver does not report it. */
+    val verticalAccuracyM: Double? = null,
 )
 
 /** Air pressure from the barometer, used for altitude when available (05-DATA-MODEL §3.5). */

@@ -1,6 +1,7 @@
 package com.ridecomp.core.engine.recording
 
 import com.ridecomp.core.config.AutoPauseConfig
+import com.ridecomp.core.config.ElevationConfig
 import com.ridecomp.core.config.GpsConfig
 import com.ridecomp.core.config.RecordingConfig
 import com.ridecomp.core.config.Units
@@ -155,6 +156,8 @@ public class RideRecorder(
     private var lastSampleSecond = Long.MIN_VALUE
     private var latestAltitudeM: Double? = null
     private var latestAltitudeTimeMs: Long? = null
+    private var lastGpsAltitudeTimeMs: Long? = null
+    private var lastBarometerTimeMs: Long? = null
     private var isIdlePromptDismissed = false
 
     private var pausedSinceMs: Long? = null
@@ -391,15 +394,40 @@ public class RideRecorder(
 
     private fun updateElevation(nowMs: Long): ElevationSnapshot {
         val fix = metrics.latestFix?.takeIf { metrics.isFixFresh(nowMs) }
-        val barometric = latestAltitudeM?.takeIf { isFresh(latestAltitudeTimeMs, nowMs) }
+        val gpsAltitude = usableGpsAltitude(fix)
+        val rawAltitude = when (altitudeSource) {
+            AltitudeSource.BAROMETER -> freshBarometerAltitude(nowMs)
+            AltitudeSource.GPS -> freshGpsAltitude(fix, gpsAltitude)
+        }
         return elevation.add(
             // One source per ride (D-148): a GPS altitude in place of a late barometer reading would carry the
             // barometer's calibration offset and count as a climb each time the source switched.
-            rawAltitudeM = if (altitudeSource == AltitudeSource.BAROMETER) barometric else fix?.altitudeM,
-            gpsAltitudeM = fix?.altitudeM,
+            rawAltitudeM = rawAltitude,
+            gpsAltitudeM = gpsAltitude,
             distanceM = metrics.distanceM,
             isMoving = status == RideStatus.RECORDING,
         )
+    }
+
+    private fun freshGpsAltitude(fix: LocationFix?, altitudeM: Double?): Double? {
+        if (fix == null || altitudeM == null || fix.timeMs == lastGpsAltitudeTimeMs) return null
+        lastGpsAltitudeTimeMs = fix.timeMs
+        return altitudeM
+    }
+
+    private fun freshBarometerAltitude(nowMs: Long): Double? {
+        val timeMs = latestAltitudeTimeMs ?: return null
+        if (!isFresh(timeMs, nowMs) || timeMs == lastBarometerTimeMs) return null
+        lastBarometerTimeMs = timeMs
+        return latestAltitudeM
+    }
+
+    private fun usableGpsAltitude(fix: LocationFix?): Double? {
+        val altitude = fix?.altitudeM?.takeIf { it.isFinite() } ?: return null
+        val verticalAccuracy = fix.verticalAccuracyM
+        val isPoorVertical = verticalAccuracy != null &&
+            (!verticalAccuracy.isFinite() || verticalAccuracy > ElevationConfig.GPS_MAX_VERTICAL_ACCURACY_M)
+        return if (isPoorVertical) null else altitude
     }
 
     /** SampleMerger: one record per whole second, only while the timer runs (03-ARCHITECTURE §4.3). */

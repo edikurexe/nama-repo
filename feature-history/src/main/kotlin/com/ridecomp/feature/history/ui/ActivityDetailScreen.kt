@@ -232,7 +232,7 @@ fun ActivityDetailScreen(
                     }
                     onShareCard?.let { item(key = ITEM_SHARE) { ShareCardEntry(it) } }
                     items(state.sections, key = { it.kind }) { section ->
-                        SectionItem(state, section, format, onOpenProfile)
+                        SectionItem(state, section, format, onEvent, onOpenProfile)
                     }
                     state.powerZones?.takeIf { it.isEstimatedPower }?.let { zones ->
                         item(key = ITEM_ESTIMATED_POWER_ZONES) { EstimatedPowerZonesCard(zones, format, onOpenProfile) }
@@ -258,7 +258,7 @@ fun ActivityDetailScreen(
                             StravaRow(state, onEvent, onOpenStravaSettings, onOpenStravaActivity)
                         }
                     }
-                    item(key = ITEM_MORE) { MoreSection(onEvent, onCreateSegment) }
+                    item(key = ITEM_MORE) { MoreSection(state, onEvent, onCreateSegment) }
                 }
             }
         }
@@ -429,6 +429,7 @@ private fun SectionItem(
     state: ActivityDetailUiState,
     section: DetailSection,
     format: UnitFormatter,
+    onEvent: (ActivityDetailUiEvent) -> Unit,
     onOpenProfile: () -> Unit,
 ) {
     // Elevation in grey behind speed, as on printed ride summaries.
@@ -440,14 +441,43 @@ private fun SectionItem(
             AnalysisSectionKind.POWER -> state.powerZones?.takeUnless { it.isEstimatedPower }?.let {
                 PowerZonesBlock(it, format, hasHeading = true, onOpenProfile = onOpenProfile)
             }
-            AnalysisSectionKind.ELEVATION -> if (state.isAscentEstimated) {
+            AnalysisSectionKind.ELEVATION -> ElevationFooter(state, onEvent)
+            AnalysisSectionKind.SPEED, AnalysisSectionKind.CADENCE -> Unit
+        }
+    }
+}
+
+@Composable
+private fun ElevationFooter(state: ActivityDetailUiState, onEvent: (ActivityDetailUiEvent) -> Unit) {
+    val colors = RideCompTheme.colors
+    val hasGps = state.route.size >= MIN_LINE_POINTS
+    if (!state.isElevationCorrected && !state.isAscentEstimated && !hasGps) return
+    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
+        when {
+            state.isElevationCorrected -> Text(
+                text = stringResource(R.string.detail_elevation_corrected_note),
+                style = RideCompTheme.typography.caption,
+                color = colors.ok,
+            )
+            state.isAscentEstimated -> Text(
+                text = stringResource(R.string.detail_ascent_estimated),
+                style = RideCompTheme.typography.caption,
+                color = colors.textSecondary,
+            )
+        }
+        if (hasGps) {
+            if (state.isCorrectingElevation) {
                 Text(
-                    text = stringResource(R.string.detail_ascent_estimated),
+                    text = stringResource(R.string.detail_correcting_elevation),
                     style = RideCompTheme.typography.caption,
-                    color = RideCompTheme.colors.textSecondary,
+                    color = colors.textSecondary,
+                )
+            } else {
+                LinkText(
+                    text = stringResource(R.string.detail_correct_elevation),
+                    onClick = { onEvent(ActivityDetailUiEvent.CorrectElevation) },
                 )
             }
-            AnalysisSectionKind.SPEED, AnalysisSectionKind.CADENCE -> Unit
         }
     }
 }
@@ -977,11 +1007,33 @@ private fun FormatInfo(name: String, text: String) {
 private const val HALF_TURN_DEG = 180f
 
 @Composable
-private fun MoreSection(onEvent: (ActivityDetailUiEvent) -> Unit, onCreateSegment: (() -> Unit)?) {
+private fun MoreSection(
+    state: ActivityDetailUiState,
+    onEvent: (ActivityDetailUiEvent) -> Unit,
+    onCreateSegment: (() -> Unit)?,
+) {
     var isDeleteDialogShown by remember { mutableStateOf(false) }
     Column {
         SectionHeader(stringResource(R.string.detail_section_more), horizontalPadding = RideCompDimens.none)
         ListCard {
+            if (state.route.size >= MIN_LINE_POINTS) {
+                ListCardRow(
+                    title = stringResource(R.string.detail_correct_elevation_title),
+                    subtitle = stringResource(
+                        if (state.isCorrectingElevation) {
+                            R.string.detail_correcting_elevation
+                        } else {
+                            R.string.detail_correct_elevation_subtitle
+                        },
+                    ),
+                    onClick = if (state.isCorrectingElevation) {
+                        null
+                    } else {
+                        { onEvent(ActivityDetailUiEvent.CorrectElevation) }
+                    },
+                    leading = { IconTile(UiR.drawable.ic_map, tint = RideCompTheme.colors.track) },
+                )
+            }
             onCreateSegment?.let {
                 ListCardRow(
                     title = stringResource(R.string.detail_create_segment),
@@ -1020,6 +1072,10 @@ private fun MessageBanner(message: FileMessage, onShown: () -> Unit) {
     val (text, severity) = when (message) {
         FileMessage.EXPORT_FAILED -> stringResource(R.string.detail_export_failed) to AlertSeverity.DANGER
         FileMessage.SAVED -> stringResource(R.string.detail_saved_copy) to AlertSeverity.OK
+        FileMessage.ELEVATION_CORRECTED -> stringResource(R.string.detail_elevation_corrected) to AlertSeverity.OK
+        FileMessage.ELEVATION_OFFLINE -> stringResource(R.string.detail_elevation_offline) to AlertSeverity.WARN
+        FileMessage.ELEVATION_FAILED -> stringResource(R.string.detail_elevation_failed) to AlertSeverity.DANGER
+        FileMessage.ELEVATION_NO_GPS -> stringResource(R.string.detail_elevation_no_gps) to AlertSeverity.DANGER
     }
     AlertBanner(
         message = text,

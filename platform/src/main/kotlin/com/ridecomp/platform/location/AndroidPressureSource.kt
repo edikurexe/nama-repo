@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import com.ridecomp.core.engine.metrics.BarometricAltitude
 import com.ridecomp.core.model.PressureReading
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.source.PressureSource
@@ -30,7 +31,9 @@ class AndroidPressureSource(context: Context, private val clock: Clock) : Pressu
         return callbackFlow {
             val listener = object : SensorEventListener {
                 override fun onSensorChanged(event: SensorEvent) {
-                    event.values.firstOrNull()?.let { trySend(PressureReading(clock.nowMs(), it.toDouble())) }
+                    event.values.firstOrNull()?.toDouble()
+                        ?.takeIf(BarometricAltitude::isValidPressure)
+                        ?.let { trySend(PressureReading(clock.nowMs(), it)) }
                 }
 
                 override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit

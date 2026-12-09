@@ -24,6 +24,7 @@ import com.ridecomp.core.source.AppRestarter
 import com.ridecomp.core.source.BatteryLevelSource
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.source.DispatcherProvider
+import com.ridecomp.core.source.ElevationDemSource
 import com.ridecomp.core.source.GpxDocumentSource
 import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.LocationSource
@@ -64,6 +65,7 @@ import com.ridecomp.platform.device.UuidIdGenerator
 import com.ridecomp.platform.locale.AndroidAppLanguageStore
 import com.ridecomp.platform.location.AndroidLocationSource
 import com.ridecomp.platform.location.AndroidPressureSource
+import com.ridecomp.platform.location.OpenMeteoElevationSource
 import com.ridecomp.platform.map.AndroidMapPackDownloader
 import com.ridecomp.platform.map.AndroidMapRegionIndexSource
 import com.ridecomp.platform.map.AndroidNetworkStatusSource
@@ -100,6 +102,7 @@ val platformModule = module {
     }
     single<LocationSource> { AndroidLocationSource(androidContext(), get()) }
     single<PressureSource> { AndroidPressureSource(androidContext(), get()) }
+    single<ElevationDemSource> { OpenMeteoElevationSource(get(), get()) }
     single<BatteryLevelSource> { AndroidBatteryLevelSource(androidContext()) }
     single<IdGenerator> { UuidIdGenerator() }
     single<StravaAccountStore> { AndroidStravaAccountStore(androidContext(), get(), get()) }

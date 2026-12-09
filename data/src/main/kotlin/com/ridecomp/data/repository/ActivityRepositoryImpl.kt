@@ -83,6 +83,10 @@ class ActivityRepositoryImpl(
         modify(activityId) { it.copy(name = name) }
     }
 
+    override suspend fun updateElevation(activityId: Long, ascentM: Double, descentM: Double) {
+        modify(activityId) { it.copy(ascentM = ascentM, descentM = descentM) }
+    }
+
     override suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long) {
         modify(activityId) { it.copy(fitPath = fitPath, fitExportedAt = atMs) }
     }

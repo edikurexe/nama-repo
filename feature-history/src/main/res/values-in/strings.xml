@@ -79,6 +79,15 @@
     <string name="detail_info_speed">Rata-rata dihitung hanya saat bergerak; waktu berhenti tidak ikut (waktu total menghitungnya). Kecepatan maksimum disaring agar lonjakan GPS tidak terhitung. Area abu-abu di belakang grafik adalah elevasi.</string>
     <string name="detail_info_elevation">Kenaikan elevasi dan penurunan adalah total naik dan turun sepanjang ride. Grafik hanya mencakup rentang ketinggian ride, dengan sedikit ruang di atas dan bawah, agar bentuk tanjakan terlihat.</string>
     <string name="detail_ascent_estimated">Perkiraan dari GPS: HP ini tidak punya barometer, jadi tanjakan bisa jauh lebih besar dari sebenarnya.</string>
+    <string name="detail_correct_elevation">Koreksi elevasi dengan data peta (DEM)</string>
+    <string name="detail_correct_elevation_title">Koreksi elevasi (DEM)</string>
+    <string name="detail_correct_elevation_subtitle">Hitung ulang tanjakan dari peta ketinggian</string>
+    <string name="detail_correcting_elevation">Mengoreksi elevasi…</string>
+    <string name="detail_elevation_corrected">Elevasi dikoreksi dengan data peta (DEM).</string>
+    <string name="detail_elevation_corrected_note">Elevasi sudah dikoreksi dengan data peta (DEM).</string>
+    <string name="detail_elevation_offline">Perlu koneksi internet untuk mengoreksi elevasi.</string>
+    <string name="detail_elevation_failed">Gagal mengoreksi elevasi. Coba lagi nanti.</string>
+    <string name="detail_elevation_no_gps">Ride ini tidak punya data GPS untuk dikoreksi.</string>
     <string name="detail_info_heart_rate">Dari sensor detak jantung yang tersambung saat ride. Celah pada grafik berarti sensor sempat terputus.</string>
     <string name="detail_info_power">Dari power meter atau smart trainer. NP (normalized power) memberi bobot lebih pada usaha berat, sehingga lebih mendekati beratnya ride yang terasa daripada rata-rata biasa.</string>
     <string name="detail_info_cadence">Putaran pedal per menit. Rata-rata dihitung hanya saat mengayuh; saat meluncur tidak ikut.</string>

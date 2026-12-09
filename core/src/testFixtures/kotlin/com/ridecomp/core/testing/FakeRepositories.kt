@@ -97,7 +97,10 @@ public class FakeActivityRepository : ActivityRepository {
 
     override suspend fun saveLap(activityId: Long, lap: Lap) {
         failIfNeeded()
-        laps.getOrPut(activityId) { mutableListOf() } += lap
+        val list = laps.getOrPut(activityId) { mutableListOf() }
+        list.removeAll { it.index == lap.index }
+        list += lap
+        list.sortBy { it.index }
     }
 
     override suspend fun checkpoint(activityId: Long, status: ActivityStatus, totals: RideTotals, atMs: Long) {
@@ -121,6 +124,10 @@ public class FakeActivityRepository : ActivityRepository {
 
     override suspend fun rename(activityId: Long, name: String) {
         update(activityId) { it.copy(name = name) }
+    }
+
+    override suspend fun updateElevation(activityId: Long, ascentM: Double, descentM: Double) {
+        update(activityId) { it.copy(totals = it.totals.copy(ascentM = ascentM, descentM = descentM)) }
     }
 
     override suspend fun markFitExported(activityId: Long, fitPath: String, atMs: Long) {

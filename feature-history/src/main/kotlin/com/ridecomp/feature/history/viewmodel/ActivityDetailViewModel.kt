@@ -14,8 +14,10 @@ import com.ridecomp.core.usecase.ActivityAnalysis
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
 import com.ridecomp.core.usecase.ChartPoint
+import com.ridecomp.core.usecase.CorrectActivityElevationUseCase
 import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
+import com.ridecomp.core.usecase.ElevationCorrectionError
 import com.ridecomp.core.usecase.ExportFormat
 import com.ridecomp.core.usecase.FtpEstimate
 import com.ridecomp.core.usecase.GetLapsUseCase
@@ -52,8 +54,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Outcome message of the last file action, shown once. */
-enum class FileMessage { EXPORT_FAILED, SAVED }
+/** Outcome message of the last file or elevation action, shown once. */
+enum class FileMessage {
+    EXPORT_FAILED,
+    SAVED,
+    ELEVATION_CORRECTED,
+    ELEVATION_OFFLINE,
+    ELEVATION_FAILED,
+    ELEVATION_NO_GPS,
+}
 
 @Immutable
 data class ActivityDetailUiState(
@@ -69,6 +78,10 @@ data class ActivityDetailUiState(
     val unitSystem: UnitSystem = UnitSystem.METRIC,
     /** The phone has no barometer: climbing comes from GPS and is an estimate (D-148). */
     val isAscentEstimated: Boolean = false,
+    /** True while fetching DEM elevation data and updating the ride. */
+    val isCorrectingElevation: Boolean = false,
+    /** True after DEM elevation correction succeeded on this screen. */
+    val isElevationCorrected: Boolean = false,
     val isWorking: Boolean = false,
     val message: FileMessage? = null,
     /** Null while loading; the upload row needs a connected account (T5.3). */
@@ -127,6 +140,9 @@ sealed interface ActivityDetailUiEvent {
     /** "Jangan tampilkan lagi" on the heart-rate sensor card (T11.5). */
     data object DismissHeartRateTip : ActivityDetailUiEvent
 
+    /** Recompute track elevation and ascent/descent from Copernicus DEM map data. */
+    data object CorrectElevation : ActivityDetailUiEvent
+
     data object MessageShown : ActivityDetailUiEvent
 }
 
@@ -148,6 +164,7 @@ data class ActivityDetailUseCases(
     val observeGuide: ObserveGuideUseCase,
     val dismissTip: DismissTipUseCase,
     val hasBarometer: HasBarometerUseCase,
+    val correctElevation: CorrectActivityElevationUseCase,
 )
 
 /** Activity detail (T1.13): totals, charts, laps; export/share FIT & GPX (T1.14); delete. */
@@ -182,6 +199,7 @@ class ActivityDetailViewModel(
     private val suggestName = useCases.suggestName
     private val delete = useCases.delete
     private val dismissTip = useCases.dismissTip
+    private val correctElevation = useCases.correctElevation
 
     init {
         viewModelScope.launch {
@@ -224,6 +242,7 @@ class ActivityDetailViewModel(
             ActivityDetailUiEvent.MessageShown -> updateState { copy(message = null) }
             ActivityDetailUiEvent.UploadToStrava -> viewModelScope.launch { strava.queueUpload(activityId) }
             ActivityDetailUiEvent.DismissHeartRateTip -> viewModelScope.launch { dismissTip(GuideTip.HEART_RATE_ZONES) }
+            ActivityDetailUiEvent.CorrectElevation -> runElevationCorrection()
         }
     }
 
@@ -253,6 +272,36 @@ class ActivityDetailViewModel(
                 powerZones = power,
                 isAnalysisLoaded = true,
             )
+        }
+    }
+
+    private fun runElevationCorrection() {
+        if (uiState.value.isCorrectingElevation) return
+        updateState { copy(isCorrectingElevation = true) }
+        viewModelScope.launch {
+            when (val outcome = correctElevation(activityId)) {
+                is Outcome.Success -> {
+                    loadDetails(uiState.value.unitSystem)
+                    updateState {
+                        copy(
+                            isCorrectingElevation = false,
+                            isElevationCorrected = true,
+                            message = FileMessage.ELEVATION_CORRECTED,
+                        )
+                    }
+                }
+                is Outcome.Failure -> {
+                    val msg = when (outcome.error) {
+                        ElevationCorrectionError.OFFLINE -> FileMessage.ELEVATION_OFFLINE
+                        ElevationCorrectionError.NO_GPS_TRACK -> FileMessage.ELEVATION_NO_GPS
+                        ElevationCorrectionError.ACTIVITY_NOT_FOUND,
+                        ElevationCorrectionError.NETWORK,
+                        ElevationCorrectionError.NO_DEM_DATA,
+                        -> FileMessage.ELEVATION_FAILED
+                    }
+                    updateState { copy(isCorrectingElevation = false, message = msg) }
+                }
+            }
         }
     }
 

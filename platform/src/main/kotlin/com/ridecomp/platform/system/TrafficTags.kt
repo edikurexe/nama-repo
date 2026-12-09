@@ -10,6 +10,7 @@ object TrafficTags {
     const val UPDATE_CHECK: Int = 0x5243_0001
     const val STRAVA: Int = 0x5243_0002
     const val MAP_PACKS: Int = 0x5243_0003
+    const val ELEVATION_DEM: Int = 0x5243_0004
 }
 
 /** Runs [block] with this thread's sockets tagged [tag], then clears the tag. */
