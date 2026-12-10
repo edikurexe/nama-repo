@@ -602,10 +602,10 @@ private fun SpoofDeviceOptionCard(
     onClick: () -> Unit,
 ) {
     val colors = RideCompTheme.colors
-    val metaText = when {
-        device.id == SpoofDevices.ID_AUTO -> stringResource(R.string.strava_spoof_device_auto_meta)
-        !device.isSpoofed -> stringResource(R.string.strava_spoof_device_original_meta)
-        else -> stringResource(
+    val metaText = if (!device.isSpoofed) {
+        stringResource(R.string.strava_spoof_device_original_meta)
+    } else {
+        stringResource(
             R.string.strava_spoof_device_meta,
             device.category,
             device.manufacturerId,

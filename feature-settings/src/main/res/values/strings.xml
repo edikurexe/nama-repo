@@ -351,7 +351,6 @@
     <string name="strava_spoof_device_summary">%1$s · FIT #%2$d</string>
     <string name="strava_spoof_device_original">RideComp (original, no dummy device)</string>
     <string name="strava_spoof_device_dialog_title">Choose dummy GPS device</string>
-    <string name="strava_spoof_device_auto_meta">Auto · Cycling → Garmin Edge 530 (FIT #3121)</string>
     <string name="strava_spoof_device_original_meta">Default RideComp · FIT Manufacturer #255</string>
     <string name="strava_spoof_device_meta">%1$s · FIT Manufacturer #%2$d · Product #%3$d</string>
     <string name="onboarding_allow_all">Allow &amp; continue</string>
