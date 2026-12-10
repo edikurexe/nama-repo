@@ -9,6 +9,7 @@ import com.ridecomp.core.engine.track.RideTrackConfig
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.repository.ActivityRepository
+import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.source.DemLookupError
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.source.ElevationDemSource
@@ -17,6 +18,8 @@ import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
 import kotlin.math.abs
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Why post-ride DEM elevation correction could not complete. */
@@ -184,5 +187,35 @@ public class CorrectActivityElevationUseCase(
     private companion object {
         const val MIN_ANCHORS = 2
         const val PRE_FILTER_SPACING_M = 25.0
+    }
+}
+
+/**
+ * Runs DEM elevation correction automatically on phones without a hardware barometer,
+ * at most once per activity, failing safely when offline or if the DEM service is unavailable.
+ */
+public class AutoCorrectElevationUseCase(
+    private val hasBarometer: HasBarometerUseCase,
+    private val correctElevation: CorrectActivityElevationUseCase,
+    private val settings: SettingsRepository,
+) {
+    private val mutex = Mutex()
+
+    public suspend fun isCorrected(activityId: Long): Boolean = settings.isElevationDemCorrected(activityId)
+
+    public suspend fun markCorrected(activityId: Long) {
+        settings.markElevationDemCorrected(activityId)
+    }
+
+    /** Returns true when DEM correction ran and updated the stored ride. */
+    public suspend operator fun invoke(activityId: Long): Boolean = mutex.withLock {
+        if (hasBarometer() || settings.isElevationDemCorrected(activityId)) return@withLock false
+        when (correctElevation(activityId)) {
+            is Outcome.Success -> {
+                settings.markElevationDemCorrected(activityId)
+                true
+            }
+            is Outcome.Failure -> false
+        }
     }
 }

@@ -263,6 +263,14 @@ public class FakeSettingsRepository(initial: RideSettings = RideSettings()) : Se
     override suspend fun setSpoofDeviceId(deviceId: String) {
         spoofDeviceId.value = deviceId.trim().ifEmpty { SpoofDevices.DEFAULT_DEVICE_ID }
     }
+
+    public val demCorrectedActivityIds: MutableSet<Long> = mutableSetOf()
+
+    override suspend fun isElevationDemCorrected(activityId: Long): Boolean = activityId in demCorrectedActivityIds
+
+    override suspend fun markElevationDemCorrected(activityId: Long) {
+        demCorrectedActivityIds += activityId
+    }
 }
 
 /** Sequential ids: "id-1", "id-2"… */

@@ -6,6 +6,7 @@ import com.ridecomp.core.usecase.AddPickedContactUseCase
 import com.ridecomp.core.usecase.AnalysisRequests
 import com.ridecomp.core.usecase.AnalyzeActivitiesUseCase
 import com.ridecomp.core.usecase.AuthorizedStravaApi
+import com.ridecomp.core.usecase.AutoCorrectElevationUseCase
 import com.ridecomp.core.usecase.BackupWriter
 import com.ridecomp.core.usecase.BestEffortsStep
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
@@ -123,6 +124,7 @@ import com.ridecomp.core.usecase.ObserveUpdateSettingsUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
+import com.ridecomp.core.usecase.PrepareStravaFitUseCase
 import com.ridecomp.core.usecase.PreviewNewRecordsUseCase
 import com.ridecomp.core.usecase.ProbeSensorUseCase
 import com.ridecomp.core.usecase.ProcessStravaUploadsUseCase
@@ -210,6 +212,9 @@ val useCaseModule = module {
     factory { LoadActivityAnalysisUseCase(get(), get(), get(), get(), get()) }
     factory { HasBarometerUseCase(get()) }
     factory { CorrectActivityElevationUseCase(get(), get(), get()) }
+    // Single: shared mutex prevents duplicate DEM lookups when detail & Strava upload overlap.
+    single { AutoCorrectElevationUseCase(get(), get(), get()) }
+    factory { PrepareStravaFitUseCase(get(), get()) }
     factory { EstimateFtpUseCase(get(), get(), get(), get()) }
     factory { ExportFitUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ExportGpxUseCase(get(), get(), get(), get()) }

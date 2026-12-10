@@ -61,6 +61,7 @@ internal object SettingsKeys {
     const val TRAINING_PLAN_START = "training.plan_start"
     const val TRAINING_RIDE_TARGET = "training.ride_target"
     const val SPOOF_DEVICE_ID = "export.spoof_device_id"
+    const val DEM_CORRECTED_ACTIVITY_IDS = "elevation.dem_corrected_ids"
 
     /** Stored for an optional value that the user switched off (distinguishes "off" from "default"). */
     const val OFF = "off"

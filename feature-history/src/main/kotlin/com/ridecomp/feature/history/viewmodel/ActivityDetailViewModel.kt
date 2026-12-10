@@ -14,6 +14,7 @@ import com.ridecomp.core.usecase.ActivityAnalysis
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
 import com.ridecomp.core.usecase.ChartPoint
+import com.ridecomp.core.usecase.AutoCorrectElevationUseCase
 import com.ridecomp.core.usecase.CorrectActivityElevationUseCase
 import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
@@ -180,6 +181,7 @@ class ActivityDetailViewModel(
     useCases: ActivityDetailUseCases,
     private val strava: ActivityStravaUseCases,
     private val dispatchers: DispatcherProvider,
+    private val autoCorrectElevation: AutoCorrectElevationUseCase,
 ) : UdfViewModel<ActivityDetailUiState, ActivityDetailUiEvent, ActivityDetailEffect>(
     ActivityDetailUiState(isAscentEstimated = !useCases.hasBarometer()),
 ) {
@@ -222,6 +224,13 @@ class ActivityDetailViewModel(
             useCases.observeSettings().collect { settings ->
                 updateState { copy(unitSystem = settings.unitSystem) }
                 loadDetails(settings.unitSystem)
+            }
+        }
+        viewModelScope.launch {
+            if (autoCorrectElevation.isCorrected(activityId)) {
+                updateState { copy(isElevationCorrected = true) }
+            } else {
+                maybeAutoCorrectElevation()
             }
         }
     }
@@ -275,12 +284,21 @@ class ActivityDetailViewModel(
         }
     }
 
+    private suspend fun maybeAutoCorrectElevation() {
+        if (uiState.value.isCorrectingElevation) return
+        if (autoCorrectElevation(activityId)) {
+            loadDetails(uiState.value.unitSystem)
+            updateState { copy(isElevationCorrected = true) }
+        }
+    }
+
     private fun runElevationCorrection() {
         if (uiState.value.isCorrectingElevation) return
         updateState { copy(isCorrectingElevation = true) }
         viewModelScope.launch {
             when (val outcome = correctElevation(activityId)) {
                 is Outcome.Success -> {
+                    autoCorrectElevation.markCorrected(activityId)
                     loadDetails(uiState.value.unitSystem)
                     updateState {
                         copy(

@@ -109,6 +109,20 @@ public class QueueNewRidesForStravaUseCase(
 }
 
 /**
+ * Runs automatic DEM elevation correction on phones without a barometer before building the FIT file
+ * sent to Strava. Any DEM failure is ignored safely so Strava uploads are never blocked.
+ */
+public class PrepareStravaFitUseCase(
+    private val exportFit: ExportFitUseCase,
+    private val autoCorrectElevation: AutoCorrectElevationUseCase,
+) {
+    public suspend operator fun invoke(activityId: Long): Outcome<ExportedFile, ExportError> {
+        runCatchingCancellable { autoCorrectElevation(activityId) }
+        return exportFit(activityId)
+    }
+}
+
+/**
  * Sends queued rides and follows Strava's processing (04-INTEGRATIONS §E.2): the FIT file is made, sent
  * with the ride's UUID as `external_id`, then its status is read every [StravaConfig.POLL_INTERVAL_MS] until
  * Strava answers or [StravaConfig.MAX_POLLS] is reached (the next run continues). Network trouble keeps the
@@ -118,7 +132,7 @@ public class QueueNewRidesForStravaUseCase(
 public class ProcessStravaUploadsUseCase(
     private val uploads: StravaUploadRepository,
     private val activities: ActivityRepository,
-    private val exportFit: ExportFitUseCase,
+    private val prepareFit: PrepareStravaFitUseCase,
     private val strava: AuthorizedStravaApi,
     private val clock: Clock,
     private val logger: Logger,
@@ -147,8 +161,8 @@ public class ProcessStravaUploadsUseCase(
     }
 
     private suspend fun send(upload: StravaUpload): StravaUpload {
+        val file = prepareFit(upload.activityId)
         val activity = activities.get(upload.activityId)
-        val file = exportFit(upload.activityId)
         if (activity == null || file !is Outcome.Success) {
             return upload.saved(StravaUploadState.FAILED, error = StravaUploadError.FILE)
         }

@@ -32,6 +32,7 @@ import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.AnalysisSectionKind
 import com.ridecomp.core.usecase.AnalysisStatKind
+import com.ridecomp.core.usecase.AutoCorrectElevationUseCase
 import com.ridecomp.core.usecase.CorrectActivityElevationUseCase
 import com.ridecomp.core.usecase.DeleteActivityUseCase
 import com.ridecomp.core.usecase.DismissTipUseCase
@@ -147,6 +148,12 @@ class HistoryViewModelsTest {
             ExportFitUseCase(repository, store, FakeClock(), ZoneOffset.UTC, FakeActivityProfileRepository(), settings),
             ExportGpxUseCase(repository, store, ZoneOffset.UTC, settings),
         )
+        val hasBarometer = HasBarometerUseCase(FakePressureSource())
+        val correctElevation = CorrectActivityElevationUseCase(
+            repository,
+            demSource,
+            TestDispatcherProvider(dispatcher),
+        )
         val useCases = ActivityDetailUseCases(
             observeActivity = ObserveActivityUseCase(repository),
             getLaps = GetLapsUseCase(repository),
@@ -173,19 +180,16 @@ class HistoryViewModelsTest {
             observeGuide = ObserveGuideUseCase(guide),
             dismissTip = DismissTipUseCase(guide),
             // The test phone has no barometer: climbing is shown as an estimate (D-148).
-            hasBarometer = HasBarometerUseCase(FakePressureSource()),
-            correctElevation = CorrectActivityElevationUseCase(
-                repository,
-                demSource,
-                TestDispatcherProvider(dispatcher),
-            ),
+            hasBarometer = hasBarometer,
+            correctElevation = correctElevation,
         )
         val strava = ActivityStravaUseCases(
             ObserveStravaStatusUseCase(stravaStore, FakeStravaApi.SETUP),
             ObserveStravaUploadUseCase(stravaUploads),
             QueueStravaUploadUseCase(stravaUploads, StravaUploadRequests(), FakeClock()),
         )
-        return ActivityDetailViewModel(id, useCases, strava, TestDispatcherProvider(dispatcher))
+        val autoCorrect = AutoCorrectElevationUseCase(hasBarometer, correctElevation, settings)
+        return ActivityDetailViewModel(id, useCases, strava, TestDispatcherProvider(dispatcher), autoCorrect)
     }
 
     @Test

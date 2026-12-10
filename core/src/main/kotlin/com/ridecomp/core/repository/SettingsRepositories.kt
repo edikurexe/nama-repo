@@ -71,6 +71,11 @@ public interface SettingsRepository {
     public suspend fun getSpoofDeviceId(): String
 
     public suspend fun setSpoofDeviceId(deviceId: String)
+
+    /** Tracks activities whose elevation was already DEM-corrected (avoids duplicate network calls). */
+    public suspend fun isElevationDemCorrected(activityId: Long): Boolean
+
+    public suspend fun markElevationDemCorrected(activityId: Long)
 }
 
 /** Activity profiles (05-DATA-MODEL `activity_profiles`) and the last one used (`settings`). */

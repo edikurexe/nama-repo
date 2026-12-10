@@ -12,12 +12,15 @@ import com.ridecomp.core.source.StravaUploadReply
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeElevationDemSource
 import com.ridecomp.core.testing.FakeExportFileStore
+import com.ridecomp.core.testing.FakePressureSource
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeStravaAccountStore
 import com.ridecomp.core.testing.FakeStravaApi
 import com.ridecomp.core.testing.FakeStravaUploadRepository
 import com.ridecomp.core.testing.RecordingLogger
+import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
 import java.time.ZoneOffset
@@ -25,29 +28,43 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class StravaUploadUseCasesTest {
     private val clock = FakeClock()
     private val activities = FakeActivityRepository()
     private val uploads = FakeStravaUploadRepository()
+    private val settings = FakeSettingsRepository()
     private val store = FakeStravaAccountStore(
         StravaAccount(tokens = StravaTokens("access", "refresh", Long.MAX_VALUE / 2_000)),
     )
     private val api = FakeStravaApi()
     private val requests = StravaUploadRequests()
+    private val exportFit = ExportFitUseCase(
+        activities,
+        FakeExportFileStore(),
+        clock,
+        ZoneOffset.UTC,
+        FakeActivityProfileRepository(),
+        settings,
+    )
+    private val autoCorrectElevation = AutoCorrectElevationUseCase(
+        HasBarometerUseCase(FakePressureSource()),
+        CorrectActivityElevationUseCase(
+            activities,
+            FakeElevationDemSource(),
+            TestDispatcherProvider(UnconfinedTestDispatcher()),
+        ),
+        settings,
+    )
     private val process = ProcessStravaUploadsUseCase(
         uploads,
         activities,
-        ExportFitUseCase(
-            activities,
-            FakeExportFileStore(),
-            clock,
-            ZoneOffset.UTC,
-            FakeActivityProfileRepository(),
-            FakeSettingsRepository(),
-        ),
+        PrepareStravaFitUseCase(exportFit, autoCorrectElevation),
         AuthorizedStravaApi(GetStravaAccessTokenUseCase(store, api, clock), api),
         clock,
         RecordingLogger(),

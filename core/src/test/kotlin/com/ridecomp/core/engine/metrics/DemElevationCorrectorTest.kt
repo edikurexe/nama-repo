@@ -9,9 +9,13 @@ import com.ridecomp.core.source.DemLookupError
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeElevationDemSource
+import com.ridecomp.core.testing.FakePressureSource
+import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
+import com.ridecomp.core.usecase.AutoCorrectElevationUseCase
 import com.ridecomp.core.usecase.CorrectActivityElevationUseCase
 import com.ridecomp.core.usecase.ElevationCorrectionError
+import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.util.Outcome
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -158,5 +162,50 @@ class DemElevationCorrectorTest {
         repo.appendSamples(id, listOf(RideSample(timeMs = 1_000L, distanceM = 10.0)))
 
         assertEquals(Outcome.Failure(ElevationCorrectionError.NO_GPS_TRACK), useCase(id))
+    }
+
+    @Test
+    fun `auto dem correction runs once on phones without barometer and skips phones with barometer`() = runTest {
+        val repo = FakeActivityRepository()
+        val dem = FakeElevationDemSource().apply { elevationOf = { 50.0 } }
+        val settings = FakeSettingsRepository()
+        val correct = CorrectActivityElevationUseCase(repo, dem, TestDispatcherProvider(UnconfinedTestDispatcher()))
+        val id = repo.create(NewActivity("u4", "Old Phone Ride", FakeClock.DEFAULT_START_MS))
+        repo.finish(
+            id,
+            "Old Phone Ride",
+            RideTotals(distanceM = 1_000.0, movingS = 200, ascentM = 400.0),
+            FakeClock.DEFAULT_START_MS + 200_000L,
+        )
+        repo.appendSamples(
+            id,
+            (0..10).map { i ->
+                RideSample(
+                    timeMs = i * 5_000L,
+                    latDeg = -7.0 + i * 0.0005,
+                    lonDeg = 110.0,
+                    altitudeM = 100.0,
+                    distanceM = i * 50.0,
+                )
+            },
+        )
+
+        val withBaro = AutoCorrectElevationUseCase(
+            HasBarometerUseCase(FakePressureSource(hasBarometer = true)),
+            correct,
+            settings,
+        )
+        assertEquals(false, withBaro(id))
+        assertEquals(400.0, repo.get(id)?.totals?.ascentM)
+
+        val noBaro = AutoCorrectElevationUseCase(
+            HasBarometerUseCase(FakePressureSource(hasBarometer = false)),
+            correct,
+            settings,
+        )
+        assertEquals(true, noBaro(id))
+        assertEquals(0.0, repo.get(id)?.totals?.ascentM)
+        // Second call is skipped because the ride is already marked corrected.
+        assertEquals(false, noBaro(id))
     }
 }

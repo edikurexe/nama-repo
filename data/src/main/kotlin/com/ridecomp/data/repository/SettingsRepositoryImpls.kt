@@ -91,4 +91,25 @@ class SettingsRepositoryImpl(private val dao: SettingsDao) : SettingsRepository 
         val value = deviceId.trim().ifEmpty { SpoofDevices.DEFAULT_DEVICE_ID }
         dao.upsert(SettingEntity(SettingsKeys.SPOOF_DEVICE_ID, value))
     }
+
+    override suspend fun isElevationDemCorrected(activityId: Long): Boolean =
+        activityId in parseDemCorrectedIds(dao.get(SettingsKeys.DEM_CORRECTED_ACTIVITY_IDS))
+
+    override suspend fun markElevationDemCorrected(activityId: Long) {
+        val ids = parseDemCorrectedIds(dao.get(SettingsKeys.DEM_CORRECTED_ACTIVITY_IDS)).toMutableList()
+        if (activityId !in ids) {
+            ids += activityId
+            val bounded = if (ids.size > MAX_DEM_CORRECTED_IDS) ids.takeLast(MAX_DEM_CORRECTED_IDS) else ids
+            dao.upsert(SettingEntity(SettingsKeys.DEM_CORRECTED_ACTIVITY_IDS, bounded.joinToString(",")))
+        }
+    }
+
+    private fun parseDemCorrectedIds(raw: String?): List<Long> = raw
+        ?.split(",")
+        ?.mapNotNull { it.trim().toLongOrNull() }
+        .orEmpty()
+
+    private companion object {
+        const val MAX_DEM_CORRECTED_IDS = 1_000
+    }
 }
