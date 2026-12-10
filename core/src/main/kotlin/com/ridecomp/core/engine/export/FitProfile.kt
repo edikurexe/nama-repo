@@ -23,7 +23,9 @@ public object FitProfile {
         public const val LAP: Int = 19
         public const val RECORD: Int = 20
         public const val EVENT: Int = 21
+        public const val DEVICE_INFO: Int = 23
         public const val ACTIVITY: Int = 34
+        public const val FILE_CREATOR: Int = 49
     }
 
     /** Field 253 is the timestamp and 254 the message index in every message. */
@@ -41,6 +43,44 @@ public object FitProfile {
         public const val TYPE_ACTIVITY: Long = 4
         public const val MANUFACTURER_DEVELOPMENT: Long = 255
         public const val PRODUCT_RIDECOMP: Long = 1
+    }
+
+    public object FileCreator {
+        public const val SOFTWARE_VERSION: Int = 0
+        public const val HARDWARE_VERSION: Int = 1
+        public const val DEFAULT_SOFTWARE_VERSION: Long = 1_920L
+        public const val HARDWARE_UNSPECIFIED: Long = 255L
+    }
+
+    public object DeviceInfo {
+        public const val DEVICE_INDEX: Int = 0
+        public const val DEVICE_TYPE: Int = 1
+        public const val MANUFACTURER: Int = 2
+        public const val SERIAL_NUMBER: Int = 3
+        public const val PRODUCT: Int = 4
+        public const val SOFTWARE_VERSION: Int = 5
+        public const val SOURCE_TYPE: Int = 25
+
+        public const val INDEX_CREATOR: Long = 0L
+        public const val TYPE_CREATOR: Long = 1L
+        public const val SOURCE_LOCAL: Long = 5L
+        public const val SOFTWARE_VERSION_CREATOR: Long = 1_920L
+
+        public const val MANUFACTURER_GARMIN: Long = 1L
+        public const val SOURCE_ANTPLUS: Long = 1L
+
+        public const val INDEX_HRM: Long = 1L
+        public const val PRODUCT_HRM_PRO: Long = 3_303L
+        public const val SOFTWARE_VERSION_HRM: Long = 880L
+        public const val TYPE_ANTPLUS_HR: Long = 120L
+
+        public const val INDEX_CADENCE: Long = 2L
+        public const val PRODUCT_CADENCE_2: Long = 3_192L
+        public const val SOFTWARE_VERSION_CADENCE: Long = 240L
+        public const val TYPE_ANTPLUS_BIKE_CADENCE: Long = 122L
+
+        public const val SPOOF_SERIAL_BASE: Long = 3_910_000_000L
+        public const val SPOOF_SERIAL_MODULO: Long = 8_999_999L
     }
 
     public object Event {

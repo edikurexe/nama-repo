@@ -1,15 +1,19 @@
 package com.ridecomp.feature.settings
 
 import app.cash.turbine.test
+import com.ridecomp.core.model.SpoofDevices
 import com.ridecomp.core.model.StravaAccount
 import com.ridecomp.core.model.StravaSetup
 import com.ridecomp.core.model.StravaStatus
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeStravaAccountStore
 import com.ridecomp.core.testing.FakeStravaApi
 import com.ridecomp.core.usecase.CompleteStravaAuthUseCase
 import com.ridecomp.core.usecase.DisconnectStravaUseCase
+import com.ridecomp.core.usecase.ObserveSpoofDeviceUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
+import com.ridecomp.core.usecase.SetSpoofDeviceUseCase
 import com.ridecomp.core.usecase.SetStravaAutoUploadUseCase
 import com.ridecomp.core.usecase.StartStravaAuthUseCase
 import com.ridecomp.core.usecase.StravaAuthRedirect
@@ -36,6 +40,7 @@ import kotlinx.coroutines.test.setMain
 class StravaViewModelTest {
     private val store = FakeStravaAccountStore()
     private val api = FakeStravaApi()
+    private val settings = FakeSettingsRepository()
 
     @BeforeTest
     fun setUp() {
@@ -55,6 +60,8 @@ class StravaViewModelTest {
             SetStravaAutoUploadUseCase(store, FakeClock()),
             DisconnectStravaUseCase(store, api),
         ),
+        ObserveSpoofDeviceUseCase(settings),
+        SetSpoofDeviceUseCase(settings),
     )
 
     @Test
@@ -101,5 +108,15 @@ class StravaViewModelTest {
 
         viewModel.onEvent(StravaUiEvent.OpenFailed)
         assertEquals(StravaMessage.NO_BROWSER, viewModel.uiState.value.message)
+    }
+
+    @Test
+    fun `spoof device selection persists in settings`() = runTest {
+        val viewModel = viewModel()
+        assertEquals(SpoofDevices.DEFAULT_DEVICE_ID, viewModel.uiState.value.spoofDeviceId)
+
+        viewModel.onEvent(StravaUiEvent.SetSpoofDevice("Garmin Edge 1040"))
+        assertEquals("Garmin Edge 1040", viewModel.uiState.value.spoofDeviceId)
+        assertEquals("Garmin Edge 1040", settings.getSpoofDeviceId())
     }
 }

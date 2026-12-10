@@ -4,6 +4,7 @@ import com.ridecomp.core.model.AppTheme
 import com.ridecomp.core.model.DataPagesLayout
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RiderProfile
+import com.ridecomp.core.model.SpoofDevices
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.data.db.dao.ProfileDao
@@ -77,5 +78,17 @@ class SettingsRepositoryImpl(private val dao: SettingsDao) : SettingsRepository 
         } else {
             dao.upsert(SettingEntity(SettingsKeys.DATA_PAGES, DataPagesJson.encode(layout)))
         }
+    }
+
+    override fun observeSpoofDeviceId(): Flow<String> = dao.observe(SettingsKeys.SPOOF_DEVICE_ID)
+        .map { it?.takeIf(String::isNotBlank) ?: SpoofDevices.DEFAULT_DEVICE_ID }
+        .distinctUntilChanged()
+
+    override suspend fun getSpoofDeviceId(): String =
+        dao.get(SettingsKeys.SPOOF_DEVICE_ID)?.takeIf(String::isNotBlank) ?: SpoofDevices.DEFAULT_DEVICE_ID
+
+    override suspend fun setSpoofDeviceId(deviceId: String) {
+        val value = deviceId.trim().ifEmpty { SpoofDevices.DEFAULT_DEVICE_ID }
+        dao.upsert(SettingEntity(SettingsKeys.SPOOF_DEVICE_ID, value))
     }
 }

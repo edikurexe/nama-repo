@@ -19,6 +19,7 @@ import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.RiderProfile
+import com.ridecomp.core.model.SpoofDevices
 import com.ridecomp.core.repository.ActivityAnalysisRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
@@ -251,6 +252,16 @@ public class FakeSettingsRepository(initial: RideSettings = RideSettings()) : Se
 
     override suspend fun setMapCacheFilled(isFilled: Boolean) {
         mapCacheFilled.value = isFilled
+    }
+
+    public val spoofDeviceId: MutableStateFlow<String> = MutableStateFlow(SpoofDevices.DEFAULT_DEVICE_ID)
+
+    override fun observeSpoofDeviceId(): Flow<String> = spoofDeviceId
+
+    override suspend fun getSpoofDeviceId(): String = spoofDeviceId.value
+
+    override suspend fun setSpoofDeviceId(deviceId: String) {
+        spoofDeviceId.value = deviceId.trim().ifEmpty { SpoofDevices.DEFAULT_DEVICE_ID }
     }
 }
 

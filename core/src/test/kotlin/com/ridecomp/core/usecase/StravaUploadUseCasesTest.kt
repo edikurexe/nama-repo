@@ -13,6 +13,7 @@ import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeExportFileStore
+import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeStravaAccountStore
 import com.ridecomp.core.testing.FakeStravaApi
 import com.ridecomp.core.testing.FakeStravaUploadRepository
@@ -39,7 +40,14 @@ class StravaUploadUseCasesTest {
     private val process = ProcessStravaUploadsUseCase(
         uploads,
         activities,
-        ExportFitUseCase(activities, FakeExportFileStore(), clock, ZoneOffset.UTC, FakeActivityProfileRepository()),
+        ExportFitUseCase(
+            activities,
+            FakeExportFileStore(),
+            clock,
+            ZoneOffset.UTC,
+            FakeActivityProfileRepository(),
+            FakeSettingsRepository(),
+        ),
         AuthorizedStravaApi(GetStravaAccessTokenUseCase(store, api, clock), api),
         clock,
         RecordingLogger(),

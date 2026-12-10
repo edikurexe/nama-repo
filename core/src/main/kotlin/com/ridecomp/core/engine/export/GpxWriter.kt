@@ -15,11 +15,11 @@ public interface ByteSink {
  * Garmin TrackPointExtension. Power is not standard in GPX, so FIT stays the main format.
  * Points are written one by one, never the whole track in memory.
  */
-public class GpxWriter(private val sink: ByteSink) {
+public class GpxWriter(private val sink: ByteSink, private val creator: String = CREATOR) {
     public fun begin(name: String, startTimeMs: Long) {
         write(
             "$XML_DECLARATION\n" +
-                "<gpx version=\"1.1\" creator=\"$CREATOR\" xmlns=\"$GPX_NS\" xmlns:gpxtpx=\"$TPX_NS\">\n" +
+                "<gpx version=\"1.1\" creator=\"${escape(creator)}\" xmlns=\"$GPX_NS\" xmlns:gpxtpx=\"$TPX_NS\">\n" +
                 "<metadata><time>${isoTime(startTimeMs)}</time></metadata>\n" +
                 "<trk><name>${escape(name)}</name><type>$TRACK_TYPE</type><trkseg>\n",
         )

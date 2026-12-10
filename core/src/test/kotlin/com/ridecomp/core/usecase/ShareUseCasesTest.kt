@@ -6,6 +6,7 @@ import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
+import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.getOrNull
 import java.time.ZoneOffset
@@ -18,9 +19,10 @@ class ShareUseCasesTest {
     private val repository = FakeActivityRepository()
     private val handler = FakeExportedFileHandler()
     private val store = FakeExportFileStore()
+    private val settings = FakeSettingsRepository()
     private val export = ExportActivityUseCase(
-        ExportFitUseCase(repository, store, FakeClock(), ZoneOffset.UTC, FakeActivityProfileRepository()),
-        ExportGpxUseCase(repository, store, ZoneOffset.UTC),
+        ExportFitUseCase(repository, store, FakeClock(), ZoneOffset.UTC, FakeActivityProfileRepository(), settings),
+        ExportGpxUseCase(repository, store, ZoneOffset.UTC, settings),
     )
 
     @Test

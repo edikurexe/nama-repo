@@ -48,5 +48,5 @@ val settingsFeatureModule = module {
     factory { AppUpdateUseCases(get(), get(), get()) }
     viewModel { AppUpdateViewModel(get()) }
     factory { StravaUseCases(get(), get(), get(), get(), get()) }
-    viewModel { StravaViewModel(get()) }
+    viewModel { StravaViewModel(get(), get(), get()) }
 }

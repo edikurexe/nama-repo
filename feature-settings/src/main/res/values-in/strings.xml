@@ -332,6 +332,14 @@
     <string name="strava_benefit_auto_text">Aktifkan, lalu setiap ride yang disimpan terkirim sendiri</string>
     <string name="strava_benefit_private_title">Hanya izin upload</string>
     <string name="strava_benefit_private_text">RideComp tidak bisa melihat data Strava Anda yang lain</string>
+    <string name="strava_spoof_device_title">Perangkat dummy (FIT / GPX)</string>
+    <string name="strava_spoof_device_change">Ubah</string>
+    <string name="strava_spoof_device_summary">%1$s · FIT #%2$d</string>
+    <string name="strava_spoof_device_original">RideComp (asli, tanpa perangkat dummy)</string>
+    <string name="strava_spoof_device_dialog_title">Pilih perangkat GPS dummy</string>
+    <string name="strava_spoof_device_auto_meta">Otomatis · Sepeda → Garmin Edge 530 (FIT #3121)</string>
+    <string name="strava_spoof_device_original_meta">Bawaan RideComp · FIT Manufacturer #255</string>
+    <string name="strava_spoof_device_meta">%1$s · FIT Manufacturer #%2$d · Product #%3$d</string>
     <string name="onboarding_allow_all">Izinkan &amp; lanjut</string>
     <string name="onboarding_required">Wajib</string>
     <string name="onboarding_optional">Opsional</string>

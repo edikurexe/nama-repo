@@ -64,6 +64,13 @@ public interface SettingsRepository {
     public fun observeMapCacheFilled(): Flow<Boolean>
 
     public suspend fun setMapCacheFilled(isFilled: Boolean)
+
+    /** Selected dummy device ID for FIT/GPX export (e.g. `AUTO`, `Garmin Edge 530`, `RIDECOMP`). */
+    public fun observeSpoofDeviceId(): Flow<String>
+
+    public suspend fun getSpoofDeviceId(): String
+
+    public suspend fun setSpoofDeviceId(deviceId: String)
 }
 
 /** Activity profiles (05-DATA-MODEL `activity_profiles`) and the last one used (`settings`). */

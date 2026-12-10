@@ -144,8 +144,8 @@ class HistoryViewModelsTest {
 
     private fun detailViewModel(id: Long): ActivityDetailViewModel {
         val export = ExportActivityUseCase(
-            ExportFitUseCase(repository, store, FakeClock(), ZoneOffset.UTC, FakeActivityProfileRepository()),
-            ExportGpxUseCase(repository, store, ZoneOffset.UTC),
+            ExportFitUseCase(repository, store, FakeClock(), ZoneOffset.UTC, FakeActivityProfileRepository(), settings),
+            ExportGpxUseCase(repository, store, ZoneOffset.UTC, settings),
         )
         val useCases = ActivityDetailUseCases(
             observeActivity = ObserveActivityUseCase(repository),

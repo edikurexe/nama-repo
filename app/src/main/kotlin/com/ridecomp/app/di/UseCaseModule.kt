@@ -114,6 +114,7 @@ import com.ridecomp.core.usecase.ObserveSavedSensorsUseCase
 import com.ridecomp.core.usecase.ObserveSegmentEffortsUseCase
 import com.ridecomp.core.usecase.ObserveSegmentUseCase
 import com.ridecomp.core.usecase.ObserveSegmentsUseCase
+import com.ridecomp.core.usecase.ObserveSpoofDeviceUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
 import com.ridecomp.core.usecase.ObserveTrainerUseCase
@@ -164,6 +165,7 @@ import com.ridecomp.core.usecase.SetMapCacheLimitUseCase
 import com.ridecomp.core.usecase.SetMapMobileDataUseCase
 import com.ridecomp.core.usecase.SetRiderLevelUseCase
 import com.ridecomp.core.usecase.SetSafetyEnabledUseCase
+import com.ridecomp.core.usecase.SetSpoofDeviceUseCase
 import com.ridecomp.core.usecase.SetStravaAutoUploadUseCase
 import com.ridecomp.core.usecase.SetTrainerTargetUseCase
 import com.ridecomp.core.usecase.ShareActivityFileUseCase
@@ -209,8 +211,8 @@ val useCaseModule = module {
     factory { HasBarometerUseCase(get()) }
     factory { CorrectActivityElevationUseCase(get(), get(), get()) }
     factory { EstimateFtpUseCase(get(), get(), get(), get()) }
-    factory { ExportFitUseCase(get(), get(), get(), get(), get()) }
-    factory { ExportGpxUseCase(get(), get(), get()) }
+    factory { ExportFitUseCase(get(), get(), get(), get(), get(), get()) }
+    factory { ExportGpxUseCase(get(), get(), get(), get()) }
     factory { ObserveProfileUseCase(get()) }
     factory { HasProfileUseCase(get()) }
     factory { ObserveHasProfileUseCase(get()) }
@@ -377,6 +379,8 @@ val useCaseModule = module {
     factory { ObserveSegmentUseCase(get()) }
     factory { ObserveSegmentEffortsUseCase(get()) }
     factory { ObserveStravaStatusUseCase(get(), get()) }
+    factory { ObserveSpoofDeviceUseCase(get()) }
+    factory { SetSpoofDeviceUseCase(get()) }
     factory { GetAppLanguageUseCase(get()) }
     factory { SetAppLanguageUseCase(get()) }
     factory { ObserveAppThemeUseCase(get()) }

@@ -8,8 +8,10 @@ import com.ridecomp.core.engine.export.GpxWriter
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.RideEventType
 import com.ridecomp.core.model.RideSample
+import com.ridecomp.core.model.SpoofDevices
 import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
+import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.asFailure
@@ -85,6 +87,7 @@ public class ExportFitUseCase(
     private val clock: Clock,
     private val zone: ZoneId,
     private val profiles: ActivityProfileRepository,
+    private val settings: SettingsRepository,
 ) {
     public suspend operator fun invoke(
         activityId: Long,
@@ -116,7 +119,15 @@ public class ExportFitUseCase(
     private suspend fun buildFit(activity: Activity): ByteArray {
         val profile = activity.profileId?.let { profiles.get(it) }
         val sport = profile?.let { FitSport(it.fitSport, it.fitSubSport) } ?: FitSport()
-        val writer = FitActivityWriter(activity.startedAtMs, activity.uuid.hashCode().toLong() and UINT32_MASK, sport)
+        val device = SpoofDevices.resolve(settings.getSpoofDeviceId(), sport.sport)
+        val writer = FitActivityWriter(
+            startTimeMs = activity.startedAtMs,
+            serialNumber = activity.uuid.hashCode().toLong() and UINT32_MASK,
+            sport = sport,
+            device = device,
+            hasHeartRate = activity.totals.avgHeartRateBpm != null,
+            hasCadence = activity.totals.avgCadenceRpm != null,
+        )
         val timerEvents = repository.getEvents(activity.id).mapNotNull { event ->
             timerStateOf(event.type)?.let { isStart -> event.timeMs to isStart }
         }.sortedBy { it.first }
@@ -166,14 +177,16 @@ public class ExportGpxUseCase(
     private val repository: ActivityRepository,
     private val store: ExportFileStore,
     private val zone: ZoneId,
+    private val settings: SettingsRepository,
 ) {
     public suspend operator fun invoke(activityId: Long): Outcome<ExportedFile, ExportError> {
         val activity = repository.get(activityId) ?: return ExportError.NOT_FOUND.asFailure()
         val fileName = ExportFileNames.of(activity, ExportFormat.GPX, zone)
+        val creator = SpoofDevices.resolve(settings.getSpoofDeviceId()).gpxCreatorName
         val result = runCatchingCancellable {
             // Bounded: one DB chunk at a time is read and streamed to the file (MEM-05).
             store.stream(fileName) { sink ->
-                val writer = GpxWriter(sink)
+                val writer = GpxWriter(sink, creator = creator)
                 writer.begin(activity.name, activity.startedAtMs)
                 repository.forEachSample(activity.id, writer::addPoint)
                 writer.end()

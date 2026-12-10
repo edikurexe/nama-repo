@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,6 +58,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ridecomp.core.model.SpoofDeviceInfo
+import com.ridecomp.core.model.SpoofDevices
 import com.ridecomp.core.model.StravaStatus
 import com.ridecomp.core.usecase.StravaAuthRedirect
 import com.ridecomp.feature.settings.R
@@ -70,6 +74,7 @@ import com.ridecomp.ui.component.AlertSeverity
 import com.ridecomp.ui.component.BannerAction
 import com.ridecomp.ui.component.BigButton
 import com.ridecomp.ui.component.BigButtonStyle
+import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.ConfirmDialog
 import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.ListCard
@@ -253,6 +258,10 @@ fun StravaScreen(
                 StravaStatus.NotConnected -> ConnectCard(state, onEvent)
                 is StravaStatus.Connected -> ConnectedCard(status, onEvent)
             }
+            SpoofDeviceSection(
+                selectedDeviceId = state.spoofDeviceId,
+                onSelect = { onEvent(StravaUiEvent.SetSpoofDevice(it)) },
+            )
             if (status is StravaStatus.NotConnected || status is StravaStatus.Connected) PoweredByStrava()
         }
     }
@@ -493,6 +502,129 @@ private fun ConnectedCard(status: StravaStatus.Connected, onEvent: (StravaUiEven
                 onEvent(StravaUiEvent.Disconnect)
             },
             onDismiss = { isConfirmShown = false },
+        )
+    }
+}
+
+/** Dummy device selector for FIT/GPX export and Strava uploads (FakeStrava device catalog). */
+@Composable
+private fun SpoofDeviceSection(selectedDeviceId: String, onSelect: (String) -> Unit) {
+    var isPickerOpen by rememberSaveable { mutableStateOf(false) }
+    val resolved = remember(selectedDeviceId) { SpoofDevices.resolve(selectedDeviceId) }
+    val subtitle = if (resolved.isSpoofed) {
+        stringResource(R.string.strava_spoof_device_summary, resolved.gpxCreatorName, resolved.productId)
+    } else {
+        stringResource(R.string.strava_spoof_device_original)
+    }
+    ListCard {
+        ListCardRow(
+            title = stringResource(R.string.strava_spoof_device_title),
+            subtitle = subtitle,
+            value = stringResource(R.string.strava_spoof_device_change),
+            onClick = { isPickerOpen = true },
+            hasDivider = false,
+        )
+    }
+    if (isPickerOpen) {
+        SpoofDevicePickerDialog(
+            selectedDeviceId = selectedDeviceId,
+            onSelect = {
+                isPickerOpen = false
+                onSelect(it)
+            },
+            onDismiss = { isPickerOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun SpoofDevicePickerDialog(
+    selectedDeviceId: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val selectedOption = remember(selectedDeviceId) { SpoofDevices.findOption(selectedDeviceId) }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(RideCompDimens.spacingM),
+            shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard),
+            color = RideCompTheme.colors.bg,
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = RideCompDimens.screenPaddingHorizontal,
+                            vertical = RideCompDimens.spacingSm,
+                        ),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.strava_spoof_device_dialog_title),
+                        style = RideCompTheme.typography.title,
+                        color = RideCompTheme.colors.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onDismiss) {
+                        Text(stringResource(R.string.strava_cancel))
+                    }
+                }
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = RideCompDimens.screenPaddingHorizontal),
+                    verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap),
+                ) {
+                    items(SpoofDevices.ALL, key = { it.id }) { device ->
+                        SpoofDeviceOptionCard(
+                            device = device,
+                            isSelected = device.id == selectedOption.id,
+                            onClick = { onSelect(device.id) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpoofDeviceOptionCard(
+    device: SpoofDeviceInfo,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = RideCompTheme.colors
+    val metaText = when {
+        device.id == SpoofDevices.ID_AUTO -> stringResource(R.string.strava_spoof_device_auto_meta)
+        !device.isSpoofed -> stringResource(R.string.strava_spoof_device_original_meta)
+        else -> stringResource(
+            R.string.strava_spoof_device_meta,
+            device.category,
+            device.manufacturerId,
+            device.productId,
+        )
+    }
+    RideCompCard(
+        tone = if (isSelected) CardTone.ACCENT else CardTone.NORMAL,
+        onClick = onClick,
+    ) {
+        Text(
+            text = device.displayLabel,
+            style = RideCompTheme.typography.bodyStrong,
+            color = colors.textPrimary,
+        )
+        Text(
+            text = metaText,
+            style = RideCompTheme.typography.caption,
+            color = if (isSelected) colors.accent else colors.textSecondary,
         )
     }
 }

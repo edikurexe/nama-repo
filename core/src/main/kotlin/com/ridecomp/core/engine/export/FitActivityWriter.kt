@@ -1,23 +1,17 @@
 package com.ridecomp.core.engine.export
 
 import com.ridecomp.core.config.Units
-import com.ridecomp.core.engine.export.FitBaseType.ENUM
-import com.ridecomp.core.engine.export.FitBaseType.SINT32
-import com.ridecomp.core.engine.export.FitBaseType.SINT8
-import com.ridecomp.core.engine.export.FitBaseType.UINT16
-import com.ridecomp.core.engine.export.FitBaseType.UINT32
-import com.ridecomp.core.engine.export.FitBaseType.UINT32Z
-import com.ridecomp.core.engine.export.FitBaseType.UINT8
 import com.ridecomp.core.model.FitSportValues
 import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.LapTrigger
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.model.SpoofDeviceInfo
 import kotlin.math.roundToLong
 
 /**
  * Builds a FIT Activity file (04-INTEGRATIONS §B.1):
- * `file_id → event(timer start) → record ×N with timer events in between → lap ×M → session → activity`.
+ * `file_id → [file_creator → device_info] → event(timer start) → record ×N with timer events in between → lap ×M → session → activity`.
  *
  * Only real power-meter data goes to `power`; estimated power is never written (§B.3, CLAUDE.md).
  * Feed samples and timer events in time order, then call [finish].
@@ -32,33 +26,109 @@ public class FitActivityWriter(
     private val startTimeMs: Long,
     serialNumber: Long,
     private val sport: FitSport = FitSport(),
+    device: SpoofDeviceInfo? = null,
+    hasHeartRate: Boolean = false,
+    hasCadence: Boolean = false,
 ) {
     private val encoder = FitEncoder()
     private var lapCount = 0
 
     init {
-        DEFINITIONS.forEach(encoder::define)
+        FitActivityDefinitions.BASE_DEFINITIONS.forEach(encoder::define)
+        val spoofDevice = device?.takeIf { it.isSpoofed }
+        val effectiveSerial = if (spoofDevice != null) {
+            FitProfile.DeviceInfo.SPOOF_SERIAL_BASE +
+                ((startTimeMs / Units.MS_PER_SECOND) % FitProfile.DeviceInfo.SPOOF_SERIAL_MODULO)
+        } else {
+            serialNumber.coerceAtLeast(1)
+        }
+        val manufacturerId = spoofDevice?.manufacturerId?.toLong() ?: FitProfile.FileId.MANUFACTURER_DEVELOPMENT
+        val productId = spoofDevice?.productId?.toLong() ?: FitProfile.FileId.PRODUCT_RIDECOMP
         encoder.write(
-            FILE_ID,
+            FitActivityDefinitions.FILE_ID,
             listOf(
                 FitProfile.FileId.TYPE_ACTIVITY,
-                FitProfile.FileId.MANUFACTURER_DEVELOPMENT,
-                FitProfile.FileId.PRODUCT_RIDECOMP,
-                serialNumber.coerceAtLeast(1),
+                manufacturerId,
+                productId,
+                effectiveSerial,
                 fitTime(startTimeMs),
             ),
         )
+        if (spoofDevice != null) {
+            writeSpoofDeviceMetadata(effectiveSerial, manufacturerId, productId, hasHeartRate, hasCadence)
+        }
+    }
+
+    private fun writeSpoofDeviceMetadata(
+        serialNumber: Long,
+        manufacturerId: Long,
+        productId: Long,
+        hasHeartRate: Boolean,
+        hasCadence: Boolean,
+    ) {
+        val startFitSec = fitTime(startTimeMs)
+        FitActivityDefinitions.SPOOF_DEFINITIONS.forEach(encoder::define)
+        encoder.write(
+            FitActivityDefinitions.FILE_CREATOR,
+            listOf(
+                FitProfile.FileCreator.DEFAULT_SOFTWARE_VERSION,
+                FitProfile.FileCreator.HARDWARE_UNSPECIFIED,
+            ),
+        )
+        encoder.write(
+            FitActivityDefinitions.DEVICE_INFO,
+            listOf(
+                startFitSec,
+                serialNumber,
+                manufacturerId,
+                productId,
+                FitProfile.DeviceInfo.SOFTWARE_VERSION_CREATOR,
+                FitProfile.DeviceInfo.INDEX_CREATOR,
+                FitProfile.DeviceInfo.TYPE_CREATOR,
+                FitProfile.DeviceInfo.SOURCE_LOCAL,
+            ),
+        )
+        if (hasHeartRate) {
+            encoder.write(
+                FitActivityDefinitions.DEVICE_INFO,
+                listOf(
+                    startFitSec,
+                    serialNumber + 1L,
+                    FitProfile.DeviceInfo.MANUFACTURER_GARMIN,
+                    FitProfile.DeviceInfo.PRODUCT_HRM_PRO,
+                    FitProfile.DeviceInfo.SOFTWARE_VERSION_HRM,
+                    FitProfile.DeviceInfo.INDEX_HRM,
+                    FitProfile.DeviceInfo.TYPE_ANTPLUS_HR,
+                    FitProfile.DeviceInfo.SOURCE_ANTPLUS,
+                ),
+            )
+        }
+        if (hasCadence && sport.sport == FitSportValues.SPORT_CYCLING) {
+            encoder.write(
+                FitActivityDefinitions.DEVICE_INFO,
+                listOf(
+                    startFitSec,
+                    serialNumber + 2L,
+                    FitProfile.DeviceInfo.MANUFACTURER_GARMIN,
+                    FitProfile.DeviceInfo.PRODUCT_CADENCE_2,
+                    FitProfile.DeviceInfo.SOFTWARE_VERSION_CADENCE,
+                    FitProfile.DeviceInfo.INDEX_CADENCE,
+                    FitProfile.DeviceInfo.TYPE_ANTPLUS_BIKE_CADENCE,
+                    FitProfile.DeviceInfo.SOURCE_ANTPLUS,
+                ),
+            )
+        }
     }
 
     /** Timer start (start/resume) or stop_all (pause/auto pause/finish). */
     public fun addTimerEvent(timeMs: Long, isStart: Boolean) {
         val type = if (isStart) FitProfile.Event.TYPE_START else FitProfile.Event.TYPE_STOP_ALL
-        encoder.write(EVENT, listOf(fitTime(timeMs), FitProfile.Event.TIMER, type))
+        encoder.write(FitActivityDefinitions.EVENT, listOf(fitTime(timeMs), FitProfile.Event.TIMER, type))
     }
 
     public fun addRecord(sample: RideSample) {
         encoder.write(
-            RECORD,
+            FitActivityDefinitions.RECORD,
             listOf(
                 fitTime(sample.timeMs),
                 sample.latDeg?.let(::semicircles),
@@ -76,7 +146,7 @@ public class FitActivityWriter(
 
     public fun addLap(lap: Lap) {
         encoder.write(
-            LAP,
+            FitActivityDefinitions.LAP,
             listOf(
                 fitTime(lap.endTimeMs),
                 lap.index.toLong(),
@@ -110,7 +180,7 @@ public class FitActivityWriter(
     public fun finish(totals: RideTotals, endTimeMs: Long, utcOffsetS: Long): ByteArray {
         writeSession(totals, endTimeMs)
         encoder.write(
-            ACTIVITY,
+            FitActivityDefinitions.ACTIVITY,
             listOf(
                 fitTime(endTimeMs),
                 scaled(totals.movingS.toDouble(), FitProfile.TIME_SCALE),
@@ -126,7 +196,7 @@ public class FitActivityWriter(
 
     private fun writeSession(totals: RideTotals, endTimeMs: Long) {
         encoder.write(
-            SESSION,
+            FitActivityDefinitions.SESSION,
             listOf(
                 fitTime(endTimeMs),
                 0L,
@@ -164,106 +234,5 @@ public class FitActivityWriter(
             .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
 
         private fun scaled(value: Double, scale: Double): Long = (value * scale).roundToLong().coerceAtLeast(0)
-
-        private val TS = FitField(FitProfile.Common.TIMESTAMP, UINT32)
-        private val INDEX = FitField(FitProfile.Common.MESSAGE_INDEX, UINT16)
-        private val EVENT_FIELD = FitField(FitProfile.Event.FIELD_EVENT, ENUM)
-        private val EVENT_TYPE_FIELD = FitField(FitProfile.Event.FIELD_EVENT_TYPE, ENUM)
-
-        internal val FILE_ID = FitMessageDefinition(
-            0,
-            FitProfile.Message.FILE_ID,
-            listOf(
-                FitField(FitProfile.FileId.TYPE, ENUM),
-                FitField(FitProfile.FileId.MANUFACTURER, UINT16),
-                FitField(FitProfile.FileId.PRODUCT, UINT16),
-                FitField(FitProfile.FileId.SERIAL_NUMBER, UINT32Z),
-                FitField(FitProfile.FileId.TIME_CREATED, UINT32),
-            ),
-        )
-        internal val EVENT =
-            FitMessageDefinition(1, FitProfile.Message.EVENT, listOf(TS, EVENT_FIELD, EVENT_TYPE_FIELD))
-        internal val RECORD = FitMessageDefinition(
-            2,
-            FitProfile.Message.RECORD,
-            listOf(
-                TS,
-                FitField(FitProfile.Record.POSITION_LAT, SINT32),
-                FitField(FitProfile.Record.POSITION_LONG, SINT32),
-                FitField(FitProfile.Record.HEART_RATE, UINT8),
-                FitField(FitProfile.Record.CADENCE, UINT8),
-                FitField(FitProfile.Record.DISTANCE, UINT32),
-                FitField(FitProfile.Record.POWER, UINT16),
-                FitField(FitProfile.Record.TEMPERATURE, SINT8),
-                FitField(FitProfile.Record.ENHANCED_SPEED, UINT32),
-                FitField(FitProfile.Record.ENHANCED_ALTITUDE, UINT32),
-            ),
-        )
-        internal val LAP = FitMessageDefinition(
-            3,
-            FitProfile.Message.LAP,
-            listOf(
-                TS,
-                INDEX,
-                EVENT_FIELD,
-                EVENT_TYPE_FIELD,
-                FitField(FitProfile.Lap.START_TIME, UINT32),
-                FitField(FitProfile.Lap.TOTAL_ELAPSED_TIME, UINT32),
-                FitField(FitProfile.Lap.TOTAL_TIMER_TIME, UINT32),
-                FitField(FitProfile.Lap.TOTAL_DISTANCE, UINT32),
-                FitField(FitProfile.Lap.AVG_HEART_RATE, UINT8),
-                FitField(FitProfile.Lap.MAX_HEART_RATE, UINT8),
-                FitField(FitProfile.Lap.AVG_CADENCE, UINT8),
-                FitField(FitProfile.Lap.AVG_POWER, UINT16),
-                FitField(FitProfile.Lap.MAX_POWER, UINT16),
-                FitField(FitProfile.Lap.TOTAL_ASCENT, UINT16),
-                FitField(FitProfile.Lap.LAP_TRIGGER, ENUM),
-                FitField(FitProfile.Lap.ENHANCED_AVG_SPEED, UINT32),
-                FitField(FitProfile.Lap.ENHANCED_MAX_SPEED, UINT32),
-            ),
-        )
-        internal val SESSION = FitMessageDefinition(
-            4,
-            FitProfile.Message.SESSION,
-            listOf(
-                TS,
-                INDEX,
-                EVENT_FIELD,
-                EVENT_TYPE_FIELD,
-                FitField(FitProfile.Session.START_TIME, UINT32),
-                FitField(FitProfile.Session.SPORT, ENUM),
-                FitField(FitProfile.Session.SUB_SPORT, ENUM),
-                FitField(FitProfile.Session.TOTAL_ELAPSED_TIME, UINT32),
-                FitField(FitProfile.Session.TOTAL_TIMER_TIME, UINT32),
-                FitField(FitProfile.Session.TOTAL_DISTANCE, UINT32),
-                FitField(FitProfile.Session.TOTAL_CALORIES, UINT16),
-                FitField(FitProfile.Session.AVG_HEART_RATE, UINT8),
-                FitField(FitProfile.Session.MAX_HEART_RATE, UINT8),
-                FitField(FitProfile.Session.AVG_CADENCE, UINT8),
-                FitField(FitProfile.Session.AVG_POWER, UINT16),
-                FitField(FitProfile.Session.MAX_POWER, UINT16),
-                FitField(FitProfile.Session.TOTAL_ASCENT, UINT16),
-                FitField(FitProfile.Session.TOTAL_DESCENT, UINT16),
-                FitField(FitProfile.Session.FIRST_LAP_INDEX, UINT16),
-                FitField(FitProfile.Session.NUM_LAPS, UINT16),
-                FitField(FitProfile.Session.NORMALIZED_POWER, UINT16),
-                FitField(FitProfile.Session.ENHANCED_AVG_SPEED, UINT32),
-                FitField(FitProfile.Session.ENHANCED_MAX_SPEED, UINT32),
-            ),
-        )
-        internal val ACTIVITY = FitMessageDefinition(
-            5,
-            FitProfile.Message.ACTIVITY,
-            listOf(
-                TS,
-                FitField(FitProfile.Activity.TOTAL_TIMER_TIME, UINT32),
-                FitField(FitProfile.Activity.NUM_SESSIONS, UINT16),
-                FitField(FitProfile.Activity.TYPE, ENUM),
-                FitField(FitProfile.Activity.EVENT, ENUM),
-                FitField(FitProfile.Activity.EVENT_TYPE, ENUM),
-                FitField(FitProfile.Activity.LOCAL_TIMESTAMP, UINT32),
-            ),
-        )
-        private val DEFINITIONS = listOf(FILE_ID, EVENT, RECORD, LAP, SESSION, ACTIVITY)
     }
 }

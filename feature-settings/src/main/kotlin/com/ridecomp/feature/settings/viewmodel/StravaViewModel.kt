@@ -2,10 +2,13 @@ package com.ridecomp.feature.settings.viewmodel
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
+import com.ridecomp.core.model.SpoofDevices
 import com.ridecomp.core.model.StravaStatus
 import com.ridecomp.core.usecase.CompleteStravaAuthUseCase
 import com.ridecomp.core.usecase.DisconnectStravaUseCase
+import com.ridecomp.core.usecase.ObserveSpoofDeviceUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
+import com.ridecomp.core.usecase.SetSpoofDeviceUseCase
 import com.ridecomp.core.usecase.SetStravaAutoUploadUseCase
 import com.ridecomp.core.usecase.StartStravaAuthUseCase
 import com.ridecomp.core.usecase.StravaAuthError
@@ -36,12 +39,15 @@ data class StravaUiState(
     val status: StravaStatus? = null,
     val isWorking: Boolean = false,
     val message: StravaMessage? = null,
+    val spoofDeviceId: String = SpoofDevices.DEFAULT_DEVICE_ID,
 )
 
 sealed interface StravaUiEvent {
     data object Connect : StravaUiEvent
 
     data class SetAutoUpload(val isOn: Boolean) : StravaUiEvent
+
+    data class SetSpoofDevice(val deviceId: String) : StravaUiEvent
 
     data object Disconnect : StravaUiEvent
 
@@ -69,11 +75,17 @@ data class StravaUseCases(
 )
 
 /** Strava connection (Phase 5, D-82): one tap to link the account, auto-upload, disconnect. */
-class StravaViewModel(private val useCases: StravaUseCases) :
-    UdfViewModel<StravaUiState, StravaUiEvent, StravaEffect>(StravaUiState()) {
+class StravaViewModel(
+    private val useCases: StravaUseCases,
+    private val observeSpoofDevice: ObserveSpoofDeviceUseCase,
+    private val setSpoofDevice: SetSpoofDeviceUseCase,
+) : UdfViewModel<StravaUiState, StravaUiEvent, StravaEffect>(StravaUiState()) {
     init {
         viewModelScope.launch {
             useCases.observeStatus().collect { status -> updateState { copy(status = status) } }
+        }
+        viewModelScope.launch {
+            observeSpoofDevice().collect { deviceId -> updateState { copy(spoofDeviceId = deviceId) } }
         }
     }
 
@@ -83,6 +95,7 @@ class StravaViewModel(private val useCases: StravaUseCases) :
                 useCases.startAuth()?.let { sendEffect(StravaEffect.OpenUrl(it)) }
             }
             is StravaUiEvent.SetAutoUpload -> work { useCases.setAutoUpload(event.isOn) }
+            is StravaUiEvent.SetSpoofDevice -> work { setSpoofDevice(event.deviceId) }
             StravaUiEvent.Disconnect -> work {
                 val isRevoked = useCases.disconnect()
                 updateState {

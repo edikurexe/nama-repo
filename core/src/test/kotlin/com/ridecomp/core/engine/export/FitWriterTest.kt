@@ -5,6 +5,7 @@ import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.LapTrigger
 import com.ridecomp.core.model.RideSample
 import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.model.SpoofDevices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -141,6 +142,44 @@ class FitWriterTest {
             requireNotNull(activity[FitProfile.Common.TIMESTAMP]) + 7 * 3_600,
             activity[FitProfile.Activity.LOCAL_TIMESTAMP],
         )
+    }
+
+    @Test
+    fun `spoofed device writes file_id, file_creator and device_info for creator and sensors`() {
+        val device = SpoofDevices.resolve("Garmin Edge 530", FitSportValues.SPORT_CYCLING)
+        val writer = FitActivityWriter(
+            startTimeMs = START_MS,
+            serialNumber = 42,
+            device = device,
+            hasHeartRate = true,
+            hasCadence = true,
+        )
+        writer.addTimerEvent(START_MS, isStart = true)
+        writer.addRecord(sample(0, hr = 145))
+        writer.addTimerEvent(START_MS + 1_000, isStart = false)
+        val bytes = writer.finish(
+            RideTotals(elapsedS = 1, movingS = 1, distanceM = 8.0, avgSpeedMps = 8.0, maxSpeedMps = 8.0),
+            endTimeMs = START_MS + 1_000,
+            utcOffsetS = 0,
+        )
+
+        val messages = FitDecoder.decode(bytes)
+        val fileId = messages.single { it.global == FitProfile.Message.FILE_ID }.fields
+        assertEquals(1L, fileId[FitProfile.FileId.MANUFACTURER])
+        assertEquals(3_121L, fileId[FitProfile.FileId.PRODUCT])
+        assertTrue(requireNotNull(fileId[FitProfile.FileId.SERIAL_NUMBER]) >= FitProfile.DeviceInfo.SPOOF_SERIAL_BASE)
+
+        val fileCreator = messages.single { it.global == FitProfile.Message.FILE_CREATOR }.fields
+        assertEquals(FitProfile.FileCreator.DEFAULT_SOFTWARE_VERSION, fileCreator[FitProfile.FileCreator.SOFTWARE_VERSION])
+
+        val devices = messages.filter { it.global == FitProfile.Message.DEVICE_INFO }.map { it.fields }
+        assertEquals(3, devices.size)
+        assertEquals(3_121L, devices[0][FitProfile.DeviceInfo.PRODUCT])
+        assertEquals(FitProfile.DeviceInfo.INDEX_CREATOR, devices[0][FitProfile.DeviceInfo.DEVICE_INDEX])
+        assertEquals(FitProfile.DeviceInfo.PRODUCT_HRM_PRO, devices[1][FitProfile.DeviceInfo.PRODUCT])
+        assertEquals(FitProfile.DeviceInfo.TYPE_ANTPLUS_HR, devices[1][FitProfile.DeviceInfo.DEVICE_TYPE])
+        assertEquals(FitProfile.DeviceInfo.PRODUCT_CADENCE_2, devices[2][FitProfile.DeviceInfo.PRODUCT])
+        assertEquals(FitProfile.DeviceInfo.TYPE_ANTPLUS_BIKE_CADENCE, devices[2][FitProfile.DeviceInfo.DEVICE_TYPE])
     }
 
     @Test
