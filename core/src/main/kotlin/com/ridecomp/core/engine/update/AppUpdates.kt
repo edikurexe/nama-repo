@@ -6,11 +6,11 @@ public object UpdateConfig {
     public const val CHECK_INTERVAL_MS: Long = 24L * 60 * 60 * 1_000
 
     /** Only a release page of the project's own repository is ever opened. */
-    public const val RELEASE_PAGE_PREFIX: String = "https://github.com/wahyurama-creator/Ridecomp/releases/"
+    public const val RELEASE_PAGE_PREFIX: String = "https://github.com/edikurexe/nama-repo/releases/"
 
     /** The project's releases, newest first (pre-releases included, unlike `/releases/latest`). */
     public const val RELEASES_API_URL: String =
-        "https://api.github.com/repos/wahyurama-creator/Ridecomp/releases?per_page=5"
+        "https://api.github.com/repos/edikurexe/nama-repo/releases?per_page=5"
 
     /** The list of releases is small; a bigger reply is refused (SEC-IN). */
     public const val MAX_RESPONSE_BYTES: Int = 256 * 1_024

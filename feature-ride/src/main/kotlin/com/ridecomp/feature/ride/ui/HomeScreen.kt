@@ -695,7 +695,7 @@ private fun HomeScreenPreview() {
         HomeScreen(
             state = HomeUiState(
                 battery = BatteryStatus(86, isCharging = false),
-                update = AppRelease("0.9.3", "https://github.com/wahyurama-creator/Ridecomp/releases/tag/v0.9.3"),
+                update = AppRelease("0.9.3", "https://github.com/edikurexe/nama-repo/releases/tag/v0.9.3"),
                 mapOffer = MapRegionOffer(
                     MapRegionState(
                         MapRegion("di-yogyakarta", "DI Yogyakarta", MapBounds(109.9, -8.4, 110.8, -7.5), emptyList()),

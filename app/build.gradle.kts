@@ -11,8 +11,8 @@ android {
     defaultConfig {
         applicationId = "com.ridecomp.app"
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 102
-        versionName = "0.10.2"
+        versionCode = providers.gradleProperty("ridecomp.versionCode").map(String::toInt).getOrElse(102)
+        versionName = providers.gradleProperty("ridecomp.versionName").getOrElse("0.10.2")
         // Strava (D-82): RideComp's public Client ID and its token server. Not secret (the Client ID is in
         // every authorize URL); the client secret lives only on the token server. Empty = Strava hidden.
         // The Strava redirect (SEC-AUTH-03) is claimed by the release app only, see the debug build type.

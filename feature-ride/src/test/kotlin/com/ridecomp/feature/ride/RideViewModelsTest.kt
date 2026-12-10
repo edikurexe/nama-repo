@@ -451,7 +451,7 @@ class RideViewModelsTest {
         /** Built-in ids follow BuiltInProfiles order in the fake (Road = 1 … Indoor = 4). */
         const val INDOOR_ID = 4L
         const val TRAINER_BIKE_ID = 2L
-        const val UPDATE_PAGE = "https://github.com/wahyurama-creator/Ridecomp/releases/tag/v0.9.2"
+        const val UPDATE_PAGE = "https://github.com/edikurexe/nama-repo/releases/tag/v0.9.2"
         const val STOP_TIMEOUT_MS = 5_000L
         const val DAY_MS = 86_400_000L
     }

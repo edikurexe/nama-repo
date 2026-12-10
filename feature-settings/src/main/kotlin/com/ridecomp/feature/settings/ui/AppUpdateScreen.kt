@@ -147,7 +147,7 @@ private fun AppUpdateScreenPreview() {
                     lastCheckMs = null,
                     available = AppRelease(
                         "0.9.2",
-                        "https://github.com/wahyurama-creator/Ridecomp/releases/tag/v0.9.2",
+                        "https://github.com/edikurexe/nama-repo/releases/tag/v0.9.2",
                     ),
                 ),
             ),

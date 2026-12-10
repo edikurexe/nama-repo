@@ -83,6 +83,6 @@ class UpdateUseCasesTest {
 
     private companion object {
         const val START_MS = 1_000_000L
-        const val PAGE = "https://github.com/wahyurama-creator/Ridecomp/releases/tag/v0.9.2"
+        const val PAGE = "https://github.com/edikurexe/nama-repo/releases/tag/v0.9.2"
     }
 }
