@@ -21,38 +21,67 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Configure Release Signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+            cat << EOF > keystore.properties
+          storeFile=release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          else
+            keytool -genkeypair -v -keystore release.jks -storetype PKCS12 -alias ridecomp \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass ridecomp123 -keypass ridecomp123 \
+              -dname "CN=RideComp, O=RideComp, C=ID"
+            cat << EOF > keystore.properties
+          storeFile=release.jks
+          storePassword=ridecomp123
+          keyAlias=ridecomp
+          keyPassword=ridecomp123
+          EOF
+          fi
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build APK
-        run: ./gradlew :app:assembleDebug --no-daemon --dependency-verification=off
+      - name: Build Release APK (R8 Optimized)
+        run: ./gradlew :app:assembleRelease --no-daemon --dependency-verification=off
 
       - name: Prepare APK files
         run: |
           mkdir -p release-apks
-          ARM64_APK=$(find app/build/outputs/apk/debug -name "*arm64-v8a*.apk" | head -n 1)
-          ARMV7_APK=$(find app/build/outputs/apk/debug -name "*armeabi-v7a*.apk" | head -n 1)
+          ARM64_APK=$(find app/build/outputs/apk/release -name "*arm64-v8a*.apk" ! -name "*unsigned*" | head -n 1)
+          ARMV7_APK=$(find app/build/outputs/apk/release -name "*armeabi-v7a*.apk" ! -name "*unsigned*" | head -n 1)
           if [ -z "$ARM64_APK" ] || [ -z "$ARMV7_APK" ]; then
-            echo "APK tidak lengkap!"
-            find app/build/outputs/apk/debug -name "*.apk"
+            echo "APK Release tidak lengkap!"
+            find app/build/outputs/apk/release -name "*.apk"
             exit 1
           fi
-          cp "$ARM64_APK" release-apks/RideComp-arm64-v8a.apk
-          cp "$ARMV7_APK" release-apks/RideComp-armeabi-v7a.apk
+          cp "$ARM64_APK" release-apks/RideComp-arm64-v8a-release.apk
+          cp "$ARMV7_APK" release-apks/RideComp-armeabi-v7a-release.apk
           ls -lh release-apks/
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0-build-${{ github.run_number }}
-          name: RideComp Build #${{ github.run_number }}
+          tag_name: v1.0-release-${{ github.run_number }}
+          name: RideComp Release #${{ github.run_number }}
           body: |
-            Build otomatis RideComp (tanpa LeakCanary & tanpa embel-embel Debug).
+            Build **Release (R8 aktif & signed)** RideComp — jauh lebih ringan, cepat, dan mulus di HP low-end (termasuk Snapdragon 625 / Redmi Note 4X).
             Pilih APK sesuai HP kamu:
-            - **RideComp-arm64-v8a.apk** — untuk hampir semua HP Android 64-bit (2017 ke atas).
-            - **RideComp-armeabi-v7a.apk** — untuk HP Android 32-bit lama.
+            - **RideComp-arm64-v8a-release.apk** — untuk hampir semua HP Android 64-bit (termasuk Redmi Note 4X / mido).
+            - **RideComp-armeabi-v7a-release.apk** — untuk HP Android 32-bit lama.
           files: |
-            release-apks/RideComp-arm64-v8a.apk
-            release-apks/RideComp-armeabi-v7a.apk
+            release-apks/RideComp-arm64-v8a-release.apk
+            release-apks/RideComp-armeabi-v7a-release.apk
           make_latest: true
