@@ -137,6 +137,16 @@ class MigrationSqlTest {
     }
 
     @Test
+    fun `migration 10 to 11 matches the exported training goal and daily plan tables`() {
+        val executed = executedSql { RideCompMigrations.MIGRATION_10_11.migrate(it) }
+
+        assertEquals(
+            listOf(DbNames.TABLE_TRAINING_GOALS, DbNames.TABLE_DAILY_PLANS).flatMap { exportedCreateSql(11, it) },
+            executed,
+        )
+    }
+
+    @Test
     fun `every schema version has a migration path`() {
         val versions = File(SCHEMA_DIR).listFiles().orEmpty().mapNotNull { it.nameWithoutExtension.toIntOrNull() }
 

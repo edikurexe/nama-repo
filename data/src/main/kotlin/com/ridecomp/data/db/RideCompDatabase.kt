@@ -12,6 +12,7 @@ import com.ridecomp.data.db.dao.ActivityProfileDao
 import com.ridecomp.data.db.dao.BestEffortDao
 import com.ridecomp.data.db.dao.BikeComponentDao
 import com.ridecomp.data.db.dao.BikeDao
+import com.ridecomp.data.db.dao.DailyPlanDao
 import com.ridecomp.data.db.dao.EmergencyContactDao
 import com.ridecomp.data.db.dao.EventDao
 import com.ridecomp.data.db.dao.IncidentDao
@@ -24,11 +25,13 @@ import com.ridecomp.data.db.dao.SettingsDao
 import com.ridecomp.data.db.dao.StravaUploadDao
 import com.ridecomp.data.db.dao.TrackPointDao
 import com.ridecomp.data.db.dao.TrainingDao
+import com.ridecomp.data.db.dao.TrainingGoalDao
 import com.ridecomp.data.db.entity.ActivityEntity
 import com.ridecomp.data.db.entity.ActivityProfileEntity
 import com.ridecomp.data.db.entity.BestEffortEntity
 import com.ridecomp.data.db.entity.BikeComponentEntity
 import com.ridecomp.data.db.entity.BikeEntity
+import com.ridecomp.data.db.entity.DailyPlanEntity
 import com.ridecomp.data.db.entity.DailyTrainingEntity
 import com.ridecomp.data.db.entity.EmergencyContactEntity
 import com.ridecomp.data.db.entity.EventEntity
@@ -46,6 +49,7 @@ import com.ridecomp.data.db.entity.SensorEntity
 import com.ridecomp.data.db.entity.SettingEntity
 import com.ridecomp.data.db.entity.StravaUploadEntity
 import com.ridecomp.data.db.entity.TrackPointEntity
+import com.ridecomp.data.db.entity.TrainingGoalEntity
 
 /**
  * The app database. Every schema change bumps [RideCompDatabase.VERSION], adds an explicit migration to
@@ -75,6 +79,8 @@ import com.ridecomp.data.db.entity.TrackPointEntity
         StravaUploadEntity::class,
         BikeEntity::class,
         BikeComponentEntity::class,
+        TrainingGoalEntity::class,
+        DailyPlanEntity::class,
     ],
     version = RideCompDatabase.VERSION,
     exportSchema = true,
@@ -114,8 +120,12 @@ abstract class RideCompDatabase : RoomDatabase() {
 
     abstract fun bikeComponentDao(): BikeComponentDao
 
+    abstract fun trainingGoalDao(): TrainingGoalDao
+
+    abstract fun dailyPlanDao(): DailyPlanDao
+
     companion object {
-        const val VERSION = 10
+        const val VERSION = 11
 
         /**
          * Builds the database in internal storage (SEC-STO-01). Destructive migration is never enabled:
@@ -303,6 +313,39 @@ object RideCompMigrations {
         }
     }
 
+    /** v11: training objective and daily plan per activity profile (Phase 16, T16.1). */
+    val MIGRATION_10_11: Migration = object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `${DbNames.TABLE_TRAINING_GOALS}` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `activity_profile_id` INTEGER NOT NULL, " +
+                    "`goal` TEXT NOT NULL, `event_date` INTEGER, `updated_at` INTEGER NOT NULL, " +
+                    "FOREIGN KEY(`activity_profile_id`) $CASCADE_ACTIVITY_PROFILES )",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_training_goals_activity_profile_id` " +
+                    "ON `${DbNames.TABLE_TRAINING_GOALS}` (`activity_profile_id`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `${DbNames.TABLE_DAILY_PLANS}` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `activity_profile_id` INTEGER NOT NULL, " +
+                    "`date_epoch_day` INTEGER NOT NULL, `day_type` TEXT NOT NULL, " +
+                    "`target_duration_s` INTEGER NOT NULL, `reason` TEXT, `generated_at` INTEGER NOT NULL, " +
+                    "FOREIGN KEY(`activity_profile_id`) $CASCADE_ACTIVITY_PROFILES )",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_daily_plans_date_epoch_day_activity_profile_id` " +
+                    "ON `${DbNames.TABLE_DAILY_PLANS}` (`date_epoch_day`, `activity_profile_id`)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_daily_plans_activity_profile_id` " +
+                    "ON `${DbNames.TABLE_DAILY_PLANS}` (`activity_profile_id`)",
+            )
+        }
+    }
+
+    private const val CASCADE_ACTIVITY_PROFILES =
+        "REFERENCES `${DbNames.TABLE_ACTIVITY_PROFILES}`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE"
     private const val CASCADE_ACTIVITIES =
         "REFERENCES `${DbNames.TABLE_ACTIVITIES}`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE"
     private const val CASCADE_SEGMENTS =
@@ -371,6 +414,7 @@ object RideCompMigrations {
             MIGRATION_7_8,
             MIGRATION_8_9,
             MIGRATION_9_10,
+            MIGRATION_10_11,
         )
 }
 

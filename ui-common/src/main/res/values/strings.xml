@@ -4,4 +4,19 @@
     <string name="map_attribution" translatable="false">© OpenStreetMap contributors, Protomaps</string>
     <string name="map_attribution_online" translatable="false">© OpenFreeMap © OpenMapTiles © OpenStreetMap</string>
     <string name="map_attribution_both" translatable="false">© OpenFreeMap © OpenMapTiles © OpenStreetMap, Protomaps</string>
+
+    <!-- Interactive map page (Fase 19) -->
+    <string name="map_detail_back">Back</string>
+    <string name="map_detail_no_tiles">The map needs internet or an offline map. Only the route is shown.</string>
+    <string name="map_detail_to_2d">Switch to 2D view</string>
+    <string name="map_detail_to_3d">Switch to 3D view</string>
+    <string name="map_detail_mode_2d">2D</string>
+    <string name="map_detail_mode_3d">3D</string>
+    <string name="map_detail_recenter">Show the whole route</string>
+    <string name="map_detail_zoom_in">Zoom in</string>
+    <string name="map_detail_zoom_out">Zoom out</string>
+    <string name="map_detail_slow">Slow</string>
+    <string name="map_detail_fast">Fast</string>
+    <string name="map_detail_start">Start</string>
+    <string name="map_detail_finish">Finish</string>
 </resources>

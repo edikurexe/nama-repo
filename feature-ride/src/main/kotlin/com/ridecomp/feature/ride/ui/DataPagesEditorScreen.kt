@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -55,6 +54,7 @@ import com.ridecomp.ui.component.ChoiceChips
 import com.ridecomp.ui.component.DataGrid
 import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.ListCardRow
+import com.ridecomp.ui.component.RideCompBottomSheet
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SwitchRow
 import com.ridecomp.ui.preview.RideCompPreview
@@ -226,24 +226,19 @@ private fun PagePreview(page: DataPageLayout, selected: Int?, onPick: (Int) -> U
 private fun MetricSheet(field: Int, currentKey: String?, onEvent: (DataPagesEditorUiEvent) -> Unit) {
     val current = currentKey?.let(RideMetricKeys::metricOf)
     var category by rememberSaveable(field) { mutableStateOf(MetricCategory.of(current)) }
-    ModalBottomSheet(
+    RideCompBottomSheet(
         onDismissRequest = { onEvent(DataPagesEditorUiEvent.DismissPicker) },
+        title = stringResource(R.string.data_pages_change_field, field + 1),
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         // Raised above the chips' `surface` so unselected chips stay visible (13-UI-SCREENS #24).
         containerColor = RideCompTheme.colors.surfaceRaised,
     ) {
         Column(
             modifier = Modifier
-                .padding(horizontal = RideCompDimens.screenPaddingHorizontal)
                 .padding(bottom = RideCompDimens.screenPaddingBottom)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
         ) {
-            Text(
-                text = stringResource(R.string.data_pages_change_field, field + 1),
-                style = RideCompTheme.typography.cardTitle,
-                color = RideCompTheme.colors.textPrimary,
-            )
             ChoiceChips(
                 label = stringResource(R.string.data_pages_choose_metric),
                 choices = MetricCategory.entries.map { Choice(it, stringResource(it.labelRes)) }.toImmutableList(),

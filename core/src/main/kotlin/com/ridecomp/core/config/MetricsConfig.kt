@@ -1,5 +1,7 @@
 package com.ridecomp.core.config
 
+import kotlin.math.pow
+
 /** Power windows and NP (05-DATA-MODEL §3.6). */
 public object PowerConfig {
     public const val SHORT_WINDOW_S: Int = 3
@@ -31,6 +33,23 @@ public object EstimatedPowerConfig {
 
     /** Smoothing of acceleration dv/dt to keep GPS noise out of the estimate. */
     public const val ACCELERATION_EMA_ALPHA: Double = 0.2
+
+    /** ISA troposphere model constants (standard temperature, no measured temperature sensor). */
+    public const val SEA_LEVEL_TEMPERATURE_K: Double = 288.15
+    public const val TEMPERATURE_LAPSE_RATE_K_PER_M: Double = 0.0065
+    public const val DENSITY_EXPONENT: Double = 4.2559
+
+    /**
+     * Air density at [altitudeM] from the ISA troposphere model, using [AIR_DENSITY_KG_M3] as sea-level
+     * density (R1: no temperature sensor, standard lapse rate only). Clamped so an unrealistic altitude
+     * (GPS noise spike, device below sea level) cannot push the base term negative, which would make
+     * `pow()` return `NaN` for this fractional exponent.
+     */
+    public fun airDensityKgM3(altitudeM: Double): Double {
+        val base = (1.0 - TEMPERATURE_LAPSE_RATE_K_PER_M * altitudeM / SEA_LEVEL_TEMPERATURE_K)
+            .coerceAtLeast(0.0)
+        return AIR_DENSITY_KG_M3 * base.pow(DENSITY_EXPONENT)
+    }
 }
 
 /** Calories (05-DATA-MODEL §3.10). */

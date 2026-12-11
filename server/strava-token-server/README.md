@@ -9,7 +9,32 @@ A small Cloudflare Worker that holds RideComp's Strava **client secret**, so rid
 | `/refresh` | `refresh_token` | `oauth/token` (refresh_token) |
 | `/revoke` | `token` | `oauth/revoke` |
 
-It stores nothing and logs nothing. Uploads go from the phone straight to Strava.
+It also answers Strava's webhook subscription (`GET`/`POST /webhook`, see below). It stores nothing and
+logs nothing. Uploads go from the phone straight to Strava.
+
+## Webhook (`/webhook`)
+
+Required by Strava before it will raise this app's athlete capacity (subscription must exist and respond).
+RideComp never reads activities back from Strava, so the event itself carries no action here — there is no
+athlete_id ↔ device mapping and no push channel (FCM) to a phone, by design (no RideComp login/account).
+
+- `GET /webhook?hub.mode=subscribe&hub.verify_token=...&hub.challenge=...`: replies
+  `{"hub.challenge": "..."}` when `hub.verify_token` matches the Worker secret
+  `STRAVA_WEBHOOK_VERIFY_TOKEN`, else `403`.
+- `POST /webhook`: always replies `200 {}` immediately (Strava requires a response within 2 seconds and
+  retries otherwise). The body is read and discarded — nothing is stored or logged.
+
+**One-time setup after deploying this Worker:**
+1. Add a third Worker secret, `STRAVA_WEBHOOK_VERIFY_TOKEN` (any random string you pick).
+2. Create the subscription once, manually, from your own machine (not from the app):
+   ```
+   curl -X POST https://www.strava.com/api/v3/push_subscriptions \
+     -F client_id=<Client ID> -F client_secret=<Client Secret> \
+     -F callback_url=https://ridecomp-strava.<your-subdomain>.workers.dev/webhook \
+     -F verify_token=<same value as STRAVA_WEBHOOK_VERIFY_TOKEN>
+   ```
+   Strava calls back with `GET /webhook` immediately; a successful response returns a subscription id.
+3. Confirm it exists: `curl -G https://www.strava.com/api/v3/push_subscriptions -d client_id=... -d client_secret=...`.
 
 ## Deploy (once, about 10 minutes)
 1. **Strava app:** on strava.com/settings/api create the app *RideComp* (Category: Data Importer, Website:

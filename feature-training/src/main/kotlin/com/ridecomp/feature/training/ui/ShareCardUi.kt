@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,6 +76,7 @@ import com.ridecomp.ui.component.ChoiceChips
 import com.ridecomp.ui.component.EmptyState
 import com.ridecomp.ui.component.IconSquareButton
 import com.ridecomp.ui.component.ListCard
+import com.ridecomp.ui.component.RideCompBottomSheet
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.SwitchRow
@@ -400,7 +400,7 @@ private fun Actions(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomizeSheet(state: ShareCardUiState, onEvent: (ShareCardUiEvent) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = RideCompTheme.colors.bg) {
+    RideCompBottomSheet(onDismissRequest = onDismiss, containerColor = RideCompTheme.colors.bg) {
         Column(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())

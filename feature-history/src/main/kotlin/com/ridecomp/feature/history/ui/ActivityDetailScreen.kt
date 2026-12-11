@@ -40,6 +40,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.config.StravaConfig
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.model.Lap
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.StravaStatus
 import com.ridecomp.core.model.StravaUploadError
@@ -66,6 +67,8 @@ import com.ridecomp.ui.component.AlertSeverity
 import com.ridecomp.ui.component.AnalysisCard
 import com.ridecomp.ui.component.AnalysisCardTexts
 import com.ridecomp.ui.component.AnalysisRow
+import com.ridecomp.ui.component.Badge
+import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.BannerAction
 import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.ChartValue
@@ -723,70 +726,54 @@ private const val ITEM_EXPORT = "export"
 private const val ITEM_MORE = "more"
 private const val NO_DECIMAL = "%.0f"
 
-/** Lap table; the fastest lap is highlighted in the accent color (and bold, not by color alone). */
+/**
+ * Lap list (Fase 18: one compact card per lap, replacing the dense table — 02-DESIGN §3.7,
+ * T18.1 PLAN.md §2.5). The fastest lap gets an accent [Badge] (not by color alone, A11Y-02).
+ */
 @Composable
 private fun Laps(state: ActivityDetailUiState, format: UnitFormatter) {
     val fastest = state.laps.maxByOrNull { it.avgSpeedMps }
-    RideCompCard {
-        Text(
-            text = stringResource(R.string.detail_laps),
-            style = RideCompTheme.typography.cardTitle,
-            color = RideCompTheme.colors.textPrimary,
-        )
-        LapRow(
-            listOf(
-                stringResource(R.string.detail_lap_column),
-                stringResource(R.string.detail_lap_distance),
-                stringResource(R.string.detail_lap_time),
-                format.speedUnit.uppercase(),
-                stringResource(R.string.detail_lap_hr),
-            ),
-            isHeader = true,
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.cardGap)) {
+        SectionHeader(stringResource(R.string.detail_laps), horizontalPadding = RideCompDimens.none)
         state.laps.forEach { lap ->
-            LapRow(
-                listOf(
-                    (lap.index + 1).toString(),
-                    format.distance(lap.distanceM),
-                    format.duration(lap.movingS * Units.MS_PER_SECOND),
-                    format.speed(lap.avgSpeedMps),
-                    format.integer(lap.avgHeartRateBpm),
-                ),
-                isHighlighted = lap == fastest,
-            )
+            LapCard(lap, format, isFastest = lap == fastest)
         }
     }
 }
 
 @Composable
-private fun LapRow(cells: List<String>, isHeader: Boolean = false, isHighlighted: Boolean = false) {
+private fun LapCard(lap: Lap, format: UnitFormatter, isFastest: Boolean) {
     val colors = RideCompTheme.colors
-    Row(modifier = Modifier.fillMaxWidth()) {
-        cells.forEachIndexed { column, text ->
-            val isSpeed = column == SPEED_COLUMN
+    RideCompCard(tone = if (isFastest) CardTone.ACCENT else CardTone.NORMAL) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+        ) {
             Text(
-                text = text,
-                style = if (isHeader) {
-                    RideCompTheme.typography.navLabel
-                } else if (isHighlighted && isSpeed) {
-                    RideCompTheme.typography.bodyStrong
-                } else {
-                    RideCompTheme.typography.body
-                },
-                color = when {
-                    isHeader -> colors.textSecondary
-                    isHighlighted && isSpeed -> colors.accent
-                    else -> colors.textPrimary
-                },
-                modifier = Modifier.weight(LAP_COLUMN_WEIGHTS[column]),
+                text = stringResource(R.string.detail_lap_row, lap.index + 1),
+                style = RideCompTheme.typography.bodyStrong,
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f),
             )
+            if (isFastest) Badge(text = stringResource(R.string.detail_lap_fastest), tone = BadgeTone.ACCENT)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingM)) {
+            LapStat(format.distance(lap.distanceM), format.distanceUnit)
+            LapStat(format.duration(lap.movingS * Units.MS_PER_SECOND), stringResource(R.string.history_moving))
+            LapStat(format.speed(lap.avgSpeedMps), format.speedUnit)
+            lap.avgHeartRateBpm?.let { LapStat(format.integer(it), stringResource(R.string.detail_unit_bpm)) }
         }
     }
 }
 
-/** LAP · JARAK · WAKTU · KM/H · HR widths (13-UI-SCREENS #23). */
-private val LAP_COLUMN_WEIGHTS = listOf(0.6f, 1f, 1f, 1f, 0.8f)
-private const val SPEED_COLUMN = 3
+@Composable
+private fun LapStat(value: String, unit: String) {
+    val colors = RideCompTheme.colors
+    Column {
+        Text(text = value, style = RideCompTheme.typography.bodyStrong, color = colors.textPrimary)
+        Text(text = unit, style = RideCompTheme.typography.caption, color = colors.textSecondary)
+    }
+}
 
 /** Files and Strava: one list, each row says what the file is for. */
 @Composable

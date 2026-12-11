@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="map_detail_back">Kembali</string>
+    <string name="map_detail_no_tiles">Peta butuh internet atau peta offline. Hanya rute yang ditampilkan.</string>
+    <string name="map_detail_to_2d">Ganti ke tampilan 2D</string>
+    <string name="map_detail_to_3d">Ganti ke tampilan 3D</string>
+    <string name="map_detail_mode_2d">2D</string>
+    <string name="map_detail_mode_3d">3D</string>
+    <string name="map_detail_recenter">Tampilkan seluruh rute</string>
+    <string name="map_detail_zoom_in">Perbesar</string>
+    <string name="map_detail_zoom_out">Perkecil</string>
+    <string name="map_detail_slow">Lambat</string>
+    <string name="map_detail_fast">Cepat</string>
+    <string name="map_detail_start">Mulai</string>
+    <string name="map_detail_finish">Selesai</string>
+</resources>

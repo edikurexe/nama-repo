@@ -278,8 +278,8 @@ public class RideRecorder(
         val elevationSnapshot = updateElevation(nowMs)
         estimatedPowerW = null
         if (status == RideStatus.RECORDING) {
-            estimatedPowerW =
-                sensors.onMovingSecond(sensorSnapshot, metrics.currentSpeedMps(nowMs), elevationSnapshot.gradePercent)
+            val (grade, altitude) = elevationSnapshot.gradePercent to elevationSnapshot.altitudeM
+            estimatedPowerW = sensors.onMovingSecond(sensorSnapshot, metrics.currentSpeedMps(nowMs), grade, altitude)
             laps.onSensorSecond(
                 sensorSnapshot.heartRateBpm,
                 sensorSnapshot.cadenceRpm,

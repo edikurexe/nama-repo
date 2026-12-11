@@ -123,3 +123,14 @@ public interface GpxDocumentSource {
     /** Original file name, used only as a label (SEC-IN-04); null when unknown. */
     public fun displayName(uri: String): String?
 }
+
+/**
+ * Schedules the daily training reminder (Fase 16 §7). An exact alarm, not a periodic
+ * `WorkManager`/`JobScheduler` sync: it fires once at the next occurrence of [hour]:[minute] and the
+ * receiver re-schedules the day after (documented exception to BAT-05, 09-RELIABILITY-RULES §3/§1).
+ */
+public interface TrainingReminderScheduler {
+    public fun schedule(hour: Int, minute: Int)
+
+    public fun cancel()
+}

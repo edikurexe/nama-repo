@@ -67,8 +67,13 @@ public class SensorRideMetrics(private val profile: RiderProfile, private val ag
     public fun snapshot(nowMs: Long): SensorSnapshot = fusion.snapshot(nowMs)
 
     /** One moving second: aggregates and the per-second estimate. Returns the estimated power (or null). */
-    public fun onMovingSecond(snapshot: SensorSnapshot, speedMps: Double?, gradePercent: Double?): Int? {
-        val estimate = if (snapshot.hasPowerMeter) null else estimate(snapshot, speedMps, gradePercent)
+    public fun onMovingSecond(
+        snapshot: SensorSnapshot,
+        speedMps: Double?,
+        gradePercent: Double?,
+        altitudeM: Double? = null,
+    ): Int? {
+        val estimate = if (snapshot.hasPowerMeter) null else estimate(snapshot, speedMps, gradePercent, altitudeM)
         accumulate(snapshot.heartRateBpm, snapshot.cadenceRpm, snapshot.powerW, snapshot.hasPowerMeter, estimate)
         lastEstimateW = estimate
         return estimate
@@ -137,7 +142,7 @@ public class SensorRideMetrics(private val profile: RiderProfile, private val ag
         calories = calories(),
     )
 
-    private fun estimate(snapshot: SensorSnapshot, speedMps: Double?, gradePercent: Double?): Int? {
+    private fun estimate(snapshot: SensorSnapshot, speedMps: Double?, gradePercent: Double?, altitudeM: Double?): Int? {
         val previous = previousSpeedMps
         previousSpeedMps = speedMps
         val accel = if (speedMps != null && previous != null) acceleration.add(speedMps - previous) else 0.0
@@ -154,6 +159,8 @@ public class SensorRideMetrics(private val profile: RiderProfile, private val ag
                     gradePercent = gradePercent ?: 0.0,
                     surface = profile.surface,
                     position = profile.ridingPosition,
+                    airDensityKgM3 = altitudeM?.let(EstimatedPowerConfig::airDensityKgM3)
+                        ?: EstimatedPowerConfig.AIR_DENSITY_KG_M3,
                 ),
             )
         }

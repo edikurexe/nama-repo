@@ -5,6 +5,7 @@
 home home
 pre_ride pre_ride
 history history
+training training
 routes routes
 sensors sensors
 settings settings

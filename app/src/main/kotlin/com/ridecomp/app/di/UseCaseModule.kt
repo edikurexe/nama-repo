@@ -11,6 +11,7 @@ import com.ridecomp.core.usecase.BackupWriter
 import com.ridecomp.core.usecase.BestEffortsStep
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
+import com.ridecomp.core.usecase.CheckStravaConnectionUseCase
 import com.ridecomp.core.usecase.ClearMapCacheUseCase
 import com.ridecomp.core.usecase.ClearShareCardsUseCase
 import com.ridecomp.core.usecase.CompleteOnboardingUseCase
@@ -43,6 +44,7 @@ import com.ridecomp.core.usecase.ExportGpxUseCase
 import com.ridecomp.core.usecase.ExportedFileHandler
 import com.ridecomp.core.usecase.ExtendTrainingToTodayUseCase
 import com.ridecomp.core.usecase.ForgetSensorUseCase
+import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetActivityKindUseCase
 import com.ridecomp.core.usecase.GetAppLanguageUseCase
 import com.ridecomp.core.usecase.GetBikeUseCase
@@ -60,6 +62,9 @@ import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.GetSelectedBikeUseCase
 import com.ridecomp.core.usecase.GetShareTargetsUseCase
 import com.ridecomp.core.usecase.GetStravaAccessTokenUseCase
+import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
+import com.ridecomp.core.usecase.GetTrainingGoalUseCase
+import com.ridecomp.core.usecase.GetTrainingReminderContentUseCase
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.HasProfileUseCase
@@ -69,6 +74,7 @@ import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
 import com.ridecomp.core.usecase.LoadMapRegionIndexUseCase
 import com.ridecomp.core.usecase.LoadRideChartUseCase
 import com.ridecomp.core.usecase.LoadRideTrailUseCase
+import com.ridecomp.core.usecase.LoadRoutePreviewUseCase
 import com.ridecomp.core.usecase.LoadShareCardUseCase
 import com.ridecomp.core.usecase.LoadTrackOutlineUseCase
 import com.ridecomp.core.usecase.LoadWeekZonesUseCase
@@ -119,6 +125,8 @@ import com.ridecomp.core.usecase.ObserveSpoofDeviceUseCase
 import com.ridecomp.core.usecase.ObserveStravaStatusUseCase
 import com.ridecomp.core.usecase.ObserveStravaUploadUseCase
 import com.ridecomp.core.usecase.ObserveTrainerUseCase
+import com.ridecomp.core.usecase.ObserveTrainingGoalUseCase
+import com.ridecomp.core.usecase.ObserveTrainingReminderUseCase
 import com.ridecomp.core.usecase.ObserveTrainingUseCase
 import com.ridecomp.core.usecase.ObserveUpdateSettingsUseCase
 import com.ridecomp.core.usecase.PairSensorUseCase
@@ -133,6 +141,7 @@ import com.ridecomp.core.usecase.QueueStravaUploadUseCase
 import com.ridecomp.core.usecase.ReadBackupSummaryUseCase
 import com.ridecomp.core.usecase.ReadBatteryUseCase
 import com.ridecomp.core.usecase.ReadRideTrackUseCase
+import com.ridecomp.core.usecase.RearmTrainingReminderUseCase
 import com.ridecomp.core.usecase.RecomputeTrainingUseCase
 import com.ridecomp.core.usecase.RemoveEmergencyContactUseCase
 import com.ridecomp.core.usecase.RenameActivityUseCase
@@ -144,6 +153,7 @@ import com.ridecomp.core.usecase.ResetTipsUseCase
 import com.ridecomp.core.usecase.RestartAfterRestoreUseCase
 import com.ridecomp.core.usecase.RestoreBackupUseCase
 import com.ridecomp.core.usecase.ReverseRouteUseCase
+import com.ridecomp.core.usecase.ReviewTrainingDayUseCase
 import com.ridecomp.core.usecase.RideSessionUseCase
 import com.ridecomp.core.usecase.SaveActivityFileUseCase
 import com.ridecomp.core.usecase.SaveActivityProfileUseCase
@@ -170,6 +180,8 @@ import com.ridecomp.core.usecase.SetSafetyEnabledUseCase
 import com.ridecomp.core.usecase.SetSpoofDeviceUseCase
 import com.ridecomp.core.usecase.SetStravaAutoUploadUseCase
 import com.ridecomp.core.usecase.SetTrainerTargetUseCase
+import com.ridecomp.core.usecase.SetTrainingGoalUseCase
+import com.ridecomp.core.usecase.SetTrainingReminderUseCase
 import com.ridecomp.core.usecase.ShareActivityFileUseCase
 import com.ridecomp.core.usecase.ShareCardFiles
 import com.ridecomp.core.usecase.ShareCardImageUseCase
@@ -207,8 +219,9 @@ val useCaseModule = module {
     factory { ObserveActivityUseCase(get()) }
     factory { GetLapsUseCase(get()) }
     factory { RenameActivityUseCase(get()) }
-    factory { DeleteActivityUseCase(get(), get()) }
+    factory { DeleteActivityUseCase(get(), get(), get()) }
     factory { LoadRideChartUseCase(get()) }
+    factory { LoadRoutePreviewUseCase(get()) }
     factory { LoadActivityAnalysisUseCase(get(), get(), get(), get(), get()) }
     factory { HasBarometerUseCase(get()) }
     factory { CorrectActivityElevationUseCase(get(), get(), get()) }
@@ -345,7 +358,7 @@ val useCaseModule = module {
             steps = listOf(
                 BestEffortsStep(get(), get(), get()),
                 SegmentsStep(get(), get()),
-                TrainingLoadStep(get(), get(), get(), get(), get()),
+                TrainingLoadStep(get(), get(), get(), get(), get(), get()),
             ),
             requests = get(),
             logger = get(),
@@ -362,6 +375,16 @@ val useCaseModule = module {
     factory { GetLiveSegmentsUseCase(get()) }
     factory { TrainingCalendar(get()) }
     factory { RecomputeTrainingUseCase(get(), get(), get()) }
+    factory { GenerateDailyPlanUseCase(get(), get(), get(), get(), get(), get()) }
+    factory { ReviewTrainingDayUseCase(get(), get(), get()) }
+    factory { GetTrainingDashboardUseCase(get(), get(), get()) }
+    factory { ObserveTrainingReminderUseCase(get()) }
+    factory { SetTrainingReminderUseCase(get(), get()) }
+    factory { RearmTrainingReminderUseCase(get(), get()) }
+    factory { GetTrainingReminderContentUseCase(get(), get(), get()) }
+    factory { GetTrainingGoalUseCase(get()) }
+    factory { ObserveTrainingGoalUseCase(get()) }
+    factory { SetTrainingGoalUseCase(get(), get()) }
     factory { ObserveTrainingUseCase(get(), get()) }
     factory { LoadWeekZonesUseCase(get(), get(), get(), get(), get(), get()) }
     factory { ExtendTrainingToTodayUseCase(get(), get()) }
@@ -395,6 +418,7 @@ val useCaseModule = module {
     factory { DisconnectStravaUseCase(get(), get()) }
     // Single: one token refresh at a time (Strava rotates refresh tokens).
     single { GetStravaAccessTokenUseCase(get(), get(), get()) }
+    factory { CheckStravaConnectionUseCase(get(), get()) }
     single { StravaUploadRequests() }
     factory { ObserveStravaUploadUseCase(get()) }
     factory { ObserveRidesOnStravaUseCase(get()) }

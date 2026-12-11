@@ -1,12 +1,15 @@
 package com.ridecomp.feature.training.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -29,8 +33,10 @@ import com.ridecomp.core.model.TrainingPlan
 import com.ridecomp.core.usecase.ActivePlan
 import com.ridecomp.core.usecase.PlanField
 import com.ridecomp.feature.training.R
+import com.ridecomp.feature.training.model.badgeTone
 import com.ridecomp.feature.training.model.descriptionRes
 import com.ridecomp.feature.training.model.displayName
+import com.ridecomp.feature.training.model.dotColor
 import com.ridecomp.feature.training.model.howToRes
 import com.ridecomp.feature.training.model.summary
 import com.ridecomp.feature.training.model.titleRes
@@ -44,6 +50,7 @@ import com.ridecomp.feature.training.viewmodel.PlanDetailUiState
 import com.ridecomp.feature.training.viewmodel.PlanDetailViewModel
 import com.ridecomp.feature.training.viewmodel.PlansUiState
 import com.ridecomp.feature.training.viewmodel.PlansViewModel
+import com.ridecomp.ui.component.Badge
 import com.ridecomp.ui.component.BigButton
 import com.ridecomp.ui.component.BigButtonSize
 import com.ridecomp.ui.component.BigButtonStyle
@@ -51,7 +58,10 @@ import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.Choice
 import com.ridecomp.ui.component.ChoiceChips
 import com.ridecomp.ui.component.ConfirmDialog
+import com.ridecomp.ui.component.ListCard
+import com.ridecomp.ui.component.ListCardRow
 import com.ridecomp.ui.component.RideCompCard
+import com.ridecomp.ui.component.RideCompDialog
 import com.ridecomp.ui.component.RideCompTextField
 import com.ridecomp.ui.component.ScreenScaffold
 import com.ridecomp.ui.component.SectionHeader
@@ -158,7 +168,13 @@ fun PlansScreen(
                 color = RideCompTheme.colors.textSecondary,
             )
             state.plans.forEach { plan ->
-                PlanRow(plan, isFollowed = state.active?.plan?.ref == plan.ref, onClick = { onOpenPlan(plan.ref) })
+                val isFollowed = state.active?.plan?.ref == plan.ref
+                PlanRow(
+                    plan = plan,
+                    isFollowed = isFollowed,
+                    activeWeek = state.active?.today?.weekIndex?.takeIf { isFollowed },
+                    onClick = { onOpenPlan(plan.ref) },
+                )
             }
             if (state.isLoaded) {
                 BigButton(
@@ -173,7 +189,7 @@ fun PlansScreen(
 }
 
 @Composable
-private fun PlanRow(plan: TrainingPlan, isFollowed: Boolean, onClick: () -> Unit) {
+private fun PlanRow(plan: TrainingPlan, isFollowed: Boolean, activeWeek: Int?, onClick: () -> Unit) {
     val colors = RideCompTheme.colors
     RideCompCard(onClick = onClick, tone = if (isFollowed) CardTone.OK else CardTone.NORMAL) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -199,15 +215,45 @@ private fun PlanRow(plan: TrainingPlan, isFollowed: Boolean, onClick: () -> Unit
                 color = colors.textSecondary,
             )
         }
+        if (activeWeek != null) {
+            PlanProgressDots(current = activeWeek + 1, total = plan.weeks.size)
+        } else {
+            Text(
+                text = pluralStringResource(
+                    R.plurals.plans_size,
+                    plan.sessionCount,
+                    pluralStringResource(R.plurals.plans_weeks, plan.weeks.size, plan.weeks.size),
+                    plan.sessionCount,
+                ),
+                style = RideCompTheme.typography.caption,
+                color = colors.textTertiary,
+            )
+        }
+    }
+}
+
+/** "● ● ● ○ ○ ○ ○ ○ · minggu 4/8" progress of a followed plan (T18.2 lanjutan), instead of plain static size text. */
+@Composable
+private fun PlanProgressDots(current: Int, total: Int) {
+    val colors = RideCompTheme.colors
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
+    ) {
+        repeat(total) { index ->
+            val dotColor = if (index < current) colors.ok else colors.divider
+            Box(
+                modifier = Modifier
+                    .size(RideCompDimens.pageDotSize)
+                    .clip(CircleShape)
+                    .background(dotColor),
+            )
+        }
         Text(
-            text = pluralStringResource(
-                R.plurals.plans_size,
-                plan.sessionCount,
-                pluralStringResource(R.plurals.plans_weeks, plan.weeks.size, plan.weeks.size),
-                plan.sessionCount,
-            ),
+            text = stringResource(R.string.plan_progress, current, total),
             style = RideCompTheme.typography.caption,
             color = colors.textTertiary,
+            modifier = Modifier.padding(start = RideCompDimens.spacingXs),
         )
     }
 }
@@ -322,38 +368,54 @@ private fun PlanActions(state: PlanDetailUiState, onEvent: (PlanDetailUiEvent) -
     }
 }
 
-/** "MINGGU 2" with its seven days; today in green. */
+/** "MINGGU 2" as a timeline of per-day cards (T18.2 lanjutan): a colored dot + intensity badge per
+ * day, instead of a flat row of text, so the week reads at a glance instead of being read line by line. */
 @Composable
 private fun WeekCard(index: Int, week: PlanWeek, todayIndex: Int?) {
-    val colors = RideCompTheme.colors
-    RideCompCard {
-        Text(
-            text = stringResource(R.string.plan_week, index + 1).uppercase(),
-            style = RideCompTheme.typography.dataLabel,
-            color = colors.textSecondary,
-        )
-        week.days.forEachIndexed { day, session ->
-            val isToday = day == todayIndex
-            Row(modifier = Modifier.padding(top = RideCompDimens.spacingXs)) {
-                Text(
-                    text = stringResource(if (isToday) R.string.plan_today_label else R.string.plan_day, day + 1),
-                    style = RideCompTheme.typography.caption,
-                    color = if (isToday) colors.ok else colors.textTertiary,
-                    modifier = Modifier.weight(DAY_LABEL_WEIGHT),
-                )
-                Text(
-                    text = session.summary(),
-                    style = if (session != null) RideCompTheme.typography.bodyStrong else RideCompTheme.typography.body,
-                    color = when {
-                        isToday -> colors.ok
-                        session != null -> colors.textPrimary
-                        else -> colors.textTertiary
-                    },
-                    modifier = Modifier.weight(SESSION_WEIGHT),
+    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs)) {
+        SectionHeader(stringResource(R.string.plan_week, index + 1), horizontalPadding = RideCompDimens.none)
+        ListCard {
+            week.days.forEachIndexed { day, session ->
+                PlanDayRow(
+                    dayNumber = day + 1,
+                    session = session,
+                    isToday = day == todayIndex,
+                    hasDivider = day < week.days.lastIndex,
                 )
             }
         }
     }
+}
+
+/** One day of a plan week or builder: leading dot (intensity color, green when it's today), day label,
+ * what it is, and a duration [Badge] when it's a ride — shared by [WeekCard] (read-only) and
+ * [BuilderWeek] (tap to edit). */
+@Composable
+private fun PlanDayRow(
+    dayNumber: Int,
+    session: PlanSession?,
+    isToday: Boolean,
+    hasDivider: Boolean,
+    onClick: (() -> Unit)? = null,
+) {
+    val colors = RideCompTheme.colors
+    val dotColor = if (isToday) colors.ok else session?.intensity?.dotColor(colors) ?: colors.divider
+    ListCardRow(
+        title = stringResource(if (isToday) R.string.plan_today_label else R.string.plan_day, dayNumber),
+        subtitle = session?.let { stringResource(it.intensity.titleRes()) } ?: stringResource(R.string.plan_rest_day),
+        hasDivider = hasDivider,
+        hasChevron = onClick != null,
+        onClick = onClick,
+        leading = { Box(modifier = Modifier.size(RideCompDimens.pageDotSize).clip(CircleShape).background(dotColor)) },
+        trailing = session?.let { current ->
+            {
+                Badge(
+                    text = stringResource(R.string.plan_minutes, current.durationMin),
+                    tone = current.intensity.badgeTone(),
+                )
+            }
+        },
+    )
 }
 
 /** What each zone means and how to ride it, also without sensors. */
@@ -452,28 +514,15 @@ private fun BuilderWeek(state: PlanBuilderUiState, onEvent: (PlanBuilderUiEvent)
             style = RideCompTheme.typography.caption,
             color = RideCompTheme.colors.textSecondary,
         )
-        state.days.forEachIndexed { day, session ->
-            RideCompCard(onClick = { onEvent(PlanBuilderUiEvent.EditDay(day)) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.plan_day, day + 1),
-                        style = RideCompTheme.typography.caption,
-                        color = RideCompTheme.colors.textTertiary,
-                        modifier = Modifier.weight(DAY_LABEL_WEIGHT),
-                    )
-                    Text(
-                        text = session.summary(),
-                        style = RideCompTheme.typography.bodyStrong,
-                        color = if (session !=
-                            null
-                        ) {
-                            RideCompTheme.colors.textPrimary
-                        } else {
-                            RideCompTheme.colors.textTertiary
-                        },
-                        modifier = Modifier.weight(SESSION_WEIGHT),
-                    )
-                }
+        ListCard {
+            state.days.forEachIndexed { day, session ->
+                PlanDayRow(
+                    dayNumber = day + 1,
+                    session = session,
+                    isToday = false,
+                    hasDivider = day < state.days.lastIndex,
+                    onClick = { onEvent(PlanBuilderUiEvent.EditDay(day)) },
+                )
             }
         }
         if (PlanField.SESSIONS in state.invalidFields) {
@@ -491,10 +540,14 @@ private fun BuilderWeek(state: PlanBuilderUiState, onEvent: (PlanBuilderUiEvent)
 private fun DayDialog(day: Int, current: PlanSession?, onEvent: (PlanBuilderUiEvent) -> Unit) {
     var intensity by rememberSaveable(day) { mutableStateOf(current?.intensity) }
     var minutes by rememberSaveable(day) { mutableIntStateOf(current?.durationMin ?: DEFAULT_MINUTES) }
-    AlertDialog(
+    RideCompDialog(
         onDismissRequest = { onEvent(PlanBuilderUiEvent.DismissDay) },
-        title = { Text(stringResource(R.string.plan_day, day + 1)) },
-        text = {
+        title = stringResource(R.string.plan_day, day + 1),
+        confirmLabel = stringResource(R.string.plan_ok),
+        onConfirm = { onEvent(PlanBuilderUiEvent.DaySet(intensity?.let { PlanSession(it, minutes) })) },
+        dismissLabel = stringResource(R.string.plan_cancel),
+        onDismiss = { onEvent(PlanBuilderUiEvent.DismissDay) },
+        content = {
             Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
                 ChoiceChips(
                     label = stringResource(R.string.plan_builder_intensity),
@@ -521,16 +574,6 @@ private fun DayDialog(day: Int, current: PlanSession?, onEvent: (PlanBuilderUiEv
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = { onEvent(PlanBuilderUiEvent.DaySet(intensity?.let { PlanSession(it, minutes) })) }) {
-                Text(stringResource(R.string.plan_ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = {
-                onEvent(PlanBuilderUiEvent.DismissDay)
-            }) { Text(stringResource(R.string.plan_cancel)) }
-        },
     )
 }
 
@@ -539,8 +582,6 @@ private const val WEEK_COLUMNS = 5
 private val DURATION_CHOICES = listOf(30, 45, 60, 90, 120, 180, 240)
 private const val DURATION_COLUMNS = 4
 private const val DEFAULT_MINUTES = 60
-private const val DAY_LABEL_WEIGHT = 0.3f
-private const val SESSION_WEIGHT = 0.7f
 
 @ThemePreviews
 @Composable

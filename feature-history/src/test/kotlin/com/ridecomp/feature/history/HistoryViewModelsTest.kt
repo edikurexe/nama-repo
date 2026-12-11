@@ -16,6 +16,7 @@ import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBestEffortRepository
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeElevationDemSource
 import com.ridecomp.core.testing.FakeExportFileStore
 import com.ridecomp.core.testing.FakeExportedFileHandler
@@ -28,6 +29,7 @@ import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeStravaAccountStore
 import com.ridecomp.core.testing.FakeStravaApi
 import com.ridecomp.core.testing.FakeStravaUploadRepository
+import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.usecase.AnalysisSectionKind
@@ -41,6 +43,7 @@ import com.ridecomp.core.usecase.ExportActivityUseCase
 import com.ridecomp.core.usecase.ExportFitUseCase
 import com.ridecomp.core.usecase.ExportFormat
 import com.ridecomp.core.usecase.ExportGpxUseCase
+import com.ridecomp.core.usecase.GenerateDailyPlanUseCase
 import com.ridecomp.core.usecase.GetLapsUseCase
 import com.ridecomp.core.usecase.HasBarometerUseCase
 import com.ridecomp.core.usecase.LoadActivityAnalysisUseCase
@@ -128,6 +131,7 @@ class HistoryViewModelsTest {
             ObserveMonthTotalsUseCase(repository, FakeClock()),
             FakeClock(),
             ObserveRidesOnStravaUseCase(stravaUploads),
+            ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, FakeOfflineMapRepository()),
         )
         stravaUploads.save(StravaUpload(3, StravaUploadState.DONE, 1, 2))
         stravaUploads.save(StravaUpload(4, StravaUploadState.QUEUED))
@@ -142,6 +146,23 @@ class HistoryViewModelsTest {
         assertEquals(45, viewModel.uiState.value.rides.size)
         assertTrue(!viewModel.uiState.value.hasMore)
     }
+
+    private fun deleteActivityUseCase(): DeleteActivityUseCase = DeleteActivityUseCase(
+        repository,
+        RecomputeTrainingUseCase(
+            FakeTrainingRepository(repository),
+            TrainingCalendar(FakeClock()),
+            TestDispatcherProvider(dispatcher),
+        ),
+        GenerateDailyPlanUseCase(
+            FakeActivityProfileRepository(),
+            FakeTrainingGoalRepository(),
+            FakeTrainingRepository(repository),
+            FakeDailyPlanRepository(),
+            TrainingCalendar(FakeClock()),
+            TestDispatcherProvider(dispatcher),
+        ),
+    )
 
     private fun detailViewModel(id: Long): ActivityDetailViewModel {
         val export = ExportActivityUseCase(
@@ -168,14 +189,7 @@ class HistoryViewModelsTest {
             share = ShareActivityFileUseCase(export, handler),
             save = SaveActivityFileUseCase(export, handler),
             suggestName = SuggestExportFileNameUseCase(repository, ZoneOffset.UTC),
-            delete = DeleteActivityUseCase(
-                repository,
-                RecomputeTrainingUseCase(
-                    FakeTrainingRepository(repository),
-                    TrainingCalendar(FakeClock()),
-                    TestDispatcherProvider(dispatcher),
-                ),
-            ),
+            delete = deleteActivityUseCase(),
             observeMapTiles = ObserveMapTilesUseCase(FakeNetworkStatusSource(), settings, FakeOfflineMapRepository()),
             observeGuide = ObserveGuideUseCase(guide),
             dismissTip = DismissTipUseCase(guide),

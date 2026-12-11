@@ -2,11 +2,14 @@ package com.ridecomp.app.di
 
 import com.ridecomp.core.engine.sensors.SensorRepository
 import com.ridecomp.core.repository.ActivityAnalysisRepository
+import com.ridecomp.core.repository.ActivityDayRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
+import com.ridecomp.core.repository.ActivityRoutePreviewRepository
 import com.ridecomp.core.repository.BestEffortRepository
 import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
+import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.GuideRepository
 import com.ridecomp.core.repository.IncidentRepository
 import com.ridecomp.core.repository.MapPackStateRepository
@@ -17,6 +20,7 @@ import com.ridecomp.core.repository.SafetyRepository
 import com.ridecomp.core.repository.SegmentRepository
 import com.ridecomp.core.repository.SettingsRepository
 import com.ridecomp.core.repository.StravaUploadRepository
+import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.repository.TrainingRepository
 import com.ridecomp.core.usecase.BackupDatabase
@@ -26,11 +30,14 @@ import com.ridecomp.data.backup.BackupStateRepositoryImpl
 import com.ridecomp.data.backup.RoomBackupDatabase
 import com.ridecomp.data.db.RideCompDatabase
 import com.ridecomp.data.repository.ActivityAnalysisRepositoryImpl
+import com.ridecomp.data.repository.ActivityDayRepositoryImpl
 import com.ridecomp.data.repository.ActivityProfileRepositoryImpl
 import com.ridecomp.data.repository.ActivityRepositoryImpl
+import com.ridecomp.data.repository.ActivityRoutePreviewRepositoryImpl
 import com.ridecomp.data.repository.BestEffortRepositoryImpl
 import com.ridecomp.data.repository.BikeComponentRepositoryImpl
 import com.ridecomp.data.repository.BikeRepositoryImpl
+import com.ridecomp.data.repository.DailyPlanRepositoryImpl
 import com.ridecomp.data.repository.GuideRepositoryImpl
 import com.ridecomp.data.repository.IncidentRepositoryImpl
 import com.ridecomp.data.repository.MapPackStateRepositoryImpl
@@ -42,6 +49,7 @@ import com.ridecomp.data.repository.SegmentRepositoryImpl
 import com.ridecomp.data.repository.SensorRepositoryImpl
 import com.ridecomp.data.repository.SettingsRepositoryImpl
 import com.ridecomp.data.repository.StravaUploadRepositoryImpl
+import com.ridecomp.data.repository.TrainingGoalRepositoryImpl
 import com.ridecomp.data.repository.TrainingPlanRepositoryImpl
 import com.ridecomp.data.repository.TrainingRepositoryImpl
 import com.ridecomp.data.repository.UpdateRepositoryImpl
@@ -68,7 +76,11 @@ val dataModule = module {
     single { get<RideCompDatabase>().stravaUploadDao() }
     single { get<RideCompDatabase>().bikeDao() }
     single { get<RideCompDatabase>().bikeComponentDao() }
+    single { get<RideCompDatabase>().trainingGoalDao() }
+    single { get<RideCompDatabase>().dailyPlanDao() }
     single<ActivityRepository> { ActivityRepositoryImpl(get(), get(), get(), get(), get()) }
+    single<ActivityDayRepository> { ActivityDayRepositoryImpl(get()) }
+    single<ActivityRoutePreviewRepository> { ActivityRoutePreviewRepositoryImpl(get()) }
     single<ProfileRepository> { ProfileRepositoryImpl(get()) }
     single<SettingsRepository> { SettingsRepositoryImpl(get()) }
     single<MapPackStateRepository> { MapPackStateRepositoryImpl(get()) }
@@ -85,6 +97,8 @@ val dataModule = module {
     single<ActivityAnalysisRepository> { ActivityAnalysisRepositoryImpl(get()) }
     single<SegmentRepository> { SegmentRepositoryImpl(get()) }
     single<TrainingRepository> { TrainingRepositoryImpl(get()) }
+    single<TrainingGoalRepository> { TrainingGoalRepositoryImpl(get()) }
+    single<DailyPlanRepository> { DailyPlanRepositoryImpl(get()) }
     single<GuideRepository> { GuideRepositoryImpl(get()) }
     single<UpdateRepository> { UpdateRepositoryImpl(get()) }
     single<StravaUploadRepository> { StravaUploadRepositoryImpl(get()) }

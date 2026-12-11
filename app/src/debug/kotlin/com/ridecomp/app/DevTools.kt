@@ -77,14 +77,20 @@ object DevTools {
         // RULE-EXCEPTION: violations raised inside a system service during a Binder call (realme/ColorOS
         // CabcService writes a backlight node whenever an activity resumes) are reported to the calling app
         // but are not app code; they are logged quietly so app findings stay visible (D-132).
-        if (violation.stackTrace.any { it.className.startsWith(SYSTEM_SERVER_PACKAGE) }) {
-            logger.debug(STRICT_MODE_TAG) { "System service, not app code: ${violation.javaClass.simpleName}" }
-        } else {
-            logger.warn(STRICT_MODE_TAG, violation) { violation.javaClass.simpleName }
+        // RULE-EXCEPTION: MapLibre 13.7.1's MapSnapshotter builds its attribution TextView from an
+        // application context even with withAttribution(false)/withLogo(false) set (library bug, not our
+        // context handling, BUG-snapshotter-incorrect-context). Logged quietly so app findings stay visible.
+        when {
+            violation.stackTrace.any { it.className.startsWith(SYSTEM_SERVER_PACKAGE) } ->
+                logger.debug(STRICT_MODE_TAG) { "System service, not app code: ${violation.javaClass.simpleName}" }
+            violation.stackTrace.any { it.className.startsWith(MAP_SNAPSHOTTER_PACKAGE) } ->
+                logger.debug(STRICT_MODE_TAG) { "MapLibre snapshotter attribution overlay (library bug)" }
+            else -> logger.warn(STRICT_MODE_TAG, violation) { violation.javaClass.simpleName }
         }
     }
 
     private const val SYSTEM_SERVER_PACKAGE = "com.android.server."
+    private const val MAP_SNAPSHOTTER_PACKAGE = "org.maplibre.android.snapshotter."
 
     /** Logcat tag `RideComp/StrictMode` (the app logger adds the prefix). */
     private const val STRICT_MODE_TAG = "StrictMode"

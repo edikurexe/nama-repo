@@ -173,7 +173,11 @@
     <string name="settings_auto_pause">Jeda &amp; lanjut otomatis</string>
     <string name="settings_reminders">Pengingat minum &amp; makan</string>
     <string name="settings_battery_help_brand">Panduan Autostart &amp; baterai untuk %1$s</string>
-    <string name="settings_battery_help_generic">Panduan agar rekaman tidak dihentikan HP</string>
+    <string name="settings_battery_help_generic">Panduan agar rekaman tidak dihentikan HP</string>    <string name="settings_group_bike">Profil &amp; sepeda</string>
+    <string name="settings_group_ride">Saat ride</string>
+    <string name="settings_group_display">Tampilan &amp; peta</string>
+    <string name="settings_group_data">Data &amp; integrasi</string>
+    <string name="settings_group_other">Lainnya</string>
     <string name="settings_footer">RideComp · data tersimpan lokal, tanpa iklan &amp; tracking</string>
     <string name="settings_profile_value">%1$s kg · FTP %2$s</string>
     <string name="settings_none">—</string>

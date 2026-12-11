@@ -1,3 +1,10 @@
+---
+Phase: phaseXX-<slug>
+Status: done|in-progress|blocked
+Depends on: <task lain, atau ->
+Related: <bug/task terkait, atau ->
+---
+
 # Feature Report — <TaskID>: <Judul>
 
 **Tanggal:** YYYY-MM-DD

@@ -86,7 +86,7 @@ public class RideMetricsAccumulator(alongRoute: AlongRoute? = null) {
             }
             val speed = fix.speedMps ?: derivedSpeedMps(fix)
             if (speed != null) {
-                val smoothed = speedSmoother.add(speed)
+                val smoothed = speedSmoother.add(speed, GpsConfig.speedAlphaFor(fix.accuracyM))
                 if (mode == CountingMode.COUNT && smoothed > maxSpeedMps) maxSpeedMps = smoothed
             }
             previousFix = fix

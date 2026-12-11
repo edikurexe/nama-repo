@@ -2,6 +2,7 @@ package com.ridecomp.feature.training.model
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.ridecomp.core.model.BuiltInPlan
 import com.ridecomp.core.model.Intensity
@@ -9,6 +10,8 @@ import com.ridecomp.core.model.PlanRef
 import com.ridecomp.core.model.PlanSession
 import com.ridecomp.core.model.TrainingPlan
 import com.ridecomp.feature.training.R
+import com.ridecomp.ui.component.BadgeTone
+import com.ridecomp.ui.theme.RideCompColors
 
 @StringRes
 fun BuiltInPlan.nameRes(): Int = when (this) {
@@ -49,6 +52,20 @@ fun Intensity.howToRes(): Int = when (this) {
     Intensity.TEMPO -> R.string.intensity_tempo_how
     Intensity.THRESHOLD -> R.string.intensity_threshold_how
     Intensity.VO2MAX -> R.string.intensity_vo2max_how
+}
+
+/** [Badge] tone for a planned day's intensity, from easy (green) to hard (red) — Fase 18 redesign. */
+fun Intensity.badgeTone(): BadgeTone = when (this) {
+    Intensity.RECOVERY, Intensity.ENDURANCE -> BadgeTone.OK
+    Intensity.TEMPO -> BadgeTone.ACCENT
+    Intensity.THRESHOLD, Intensity.VO2MAX -> BadgeTone.DANGER
+}
+
+/** Leading dot color for a planned day row, same scale as [badgeTone]. */
+fun Intensity.dotColor(colors: RideCompColors): Color = when (this) {
+    Intensity.RECOVERY, Intensity.ENDURANCE -> colors.ok
+    Intensity.TEMPO -> colors.accent
+    Intensity.THRESHOLD, Intensity.VO2MAX -> colors.danger
 }
 
 /** "Zona 2 · Daya tahan · 60 mnt", or "Istirahat". */

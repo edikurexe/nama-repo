@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Converted from the RideComp design canvas (docs/product/13-UI-SCREENS.md); white so Compose can tint it. -->
+<!-- Converted from the RideComp design canvas (docs/core/13-UI-SCREENS.md); white so Compose can tint it. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="140dp"
     android:height="90dp"

@@ -6,8 +6,10 @@ import kotlin.test.assertNull
 
 class TopLevelDestinationTest {
     @Test
-    fun `bottom bar keeps exactly five tabs`() {
+    fun `bottom bar keeps exactly five destinations, four of them regular tabs`() {
         assertEquals(5, TopLevelDestination.entries.size)
+        assertEquals(4, TopLevelDestination.TABS.size)
+        assertEquals(false, TopLevelDestination.HOME in TopLevelDestination.TABS)
     }
 
     @Test

@@ -40,8 +40,25 @@ public object GpsConfig {
     /** A jump implying more than this speed between two fixes is a spike and is dropped. */
     public val MAX_PLAUSIBLE_SPEED_MPS: Double = Units.kmhToMps(120.0)
 
-    /** EMA factor for displayed speed (05-DATA-MODEL §3.2). */
+    /** EMA factor for displayed speed (05-DATA-MODEL §3.2); fallback when a fix has no accuracy value. */
     public const val SPEED_EMA_ALPHA: Double = 0.3
+
+    /** Accuracy at/below which a fix is trusted enough to use [SPEED_EMA_ALPHA_MAX] (R2, T14.2). */
+    public const val SPEED_EMA_GOOD_ACCURACY_M: Double = 5.0
+    public const val SPEED_EMA_ALPHA_MIN: Double = 0.15
+    public const val SPEED_EMA_ALPHA_MAX: Double = 0.5
+
+    /**
+     * Speed EMA alpha for a fix of [accuracyM]: linear from [SPEED_EMA_ALPHA_MAX] at
+     * [SPEED_EMA_GOOD_ACCURACY_M] down to [SPEED_EMA_ALPHA_MIN] at [MAX_ACCURACY_M], clamped beyond either
+     * end. Null (provider omits accuracy) falls back to the fixed [SPEED_EMA_ALPHA].
+     */
+    public fun speedAlphaFor(accuracyM: Double?): Double {
+        if (accuracyM == null) return SPEED_EMA_ALPHA
+        val fraction = ((accuracyM - SPEED_EMA_GOOD_ACCURACY_M) / (MAX_ACCURACY_M - SPEED_EMA_GOOD_ACCURACY_M))
+            .coerceIn(0.0, 1.0)
+        return SPEED_EMA_ALPHA_MAX - fraction * (SPEED_EMA_ALPHA_MAX - SPEED_EMA_ALPHA_MIN)
+    }
 
     /** Below this device-reported speed GPS movement is treated as stationary jitter and adds no distance. */
     public val STATIONARY_SPEED_MPS: Double = Units.kmhToMps(2.0)
@@ -258,9 +275,25 @@ public object ActivityConfig {
      */
     public const val CHART_MAX_POINTS: Int = 300
 
+    /** Points of a ride on the interactive map page (Fase 19): finer than a chart so the line follows the road. */
+    public const val MAP_DETAIL_MAX_POINTS: Int = 1_500
+
+    /** A list card's track-sketch thumbnail (Fase 18 lanjutan): far fewer points than a chart — it is
+     * a few cm tall, so detail beyond this is invisible, and the query stays cheap for a scrolling list. */
+    public const val ROUTE_PREVIEW_MAX_POINTS: Int = 40
+
     /** Local hours where the default ride name changes: morning/noon/afternoon/evening. */
     public const val NOON_START_HOUR: Int = 11
     public const val AFTERNOON_START_HOUR: Int = 15
     public const val EVENING_START_HOUR: Int = 18
     public const val MORNING_START_HOUR: Int = 4
+}
+
+/** Recording notification "Live Update" progress bar (Fase 17, D-172). */
+public object NotificationProgressConfig {
+    /** Moving time per visual segment; the bar wraps every hour so it stays meaningful on long rides. */
+    public const val SEGMENT_DURATION_MS: Long = Units.MS_PER_SECOND * Units.SECONDS_PER_HOUR
+
+    /** `NotificationCompat.ProgressStyle` progress scale (0..100). */
+    public const val PROGRESS_MAX: Int = 100
 }

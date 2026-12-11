@@ -6,34 +6,38 @@ import com.ridecomp.core.engine.recording.BatteryStatus
 import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.update.AppRelease
 import com.ridecomp.core.model.Activity
+import com.ridecomp.core.model.TrainingGoal
 import com.ridecomp.core.model.UnitSystem
-import com.ridecomp.core.usecase.ActivePlan
 import com.ridecomp.core.usecase.BackupReminder
 import com.ridecomp.core.usecase.CheckForUpdateUseCase
 import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
 import com.ridecomp.core.usecase.DismissMapRegionOfferUseCase
 import com.ridecomp.core.usecase.DismissUpdateUseCase
 import com.ridecomp.core.usecase.GetRecoverableRideUseCase
+import com.ridecomp.core.usecase.GetTrainingDashboardUseCase
 import com.ridecomp.core.usecase.GpsAvailability
 import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
 import com.ridecomp.core.usecase.MapPackDownloads
 import com.ridecomp.core.usecase.MapRegionOffer
-import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveAvailableUpdateUseCase
 import com.ridecomp.core.usecase.ObserveBackupReminderUseCase
 import com.ridecomp.core.usecase.ObserveHistoryPageUseCase
 import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapRegionOfferUseCase
+import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveSavedSensorsUseCase
+import com.ridecomp.core.usecase.ObserveTrainingGoalUseCase
 import com.ridecomp.core.usecase.ReadBatteryUseCase
 import com.ridecomp.core.usecase.RecoveryChoice
 import com.ridecomp.core.usecase.SnoozeBackupReminderUseCase
+import com.ridecomp.core.usecase.TrainingDashboard
 import com.ridecomp.core.usecase.isRideInProgress
 import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -52,8 +56,10 @@ data class HomeUiState(
     val sensors: ImmutableList<SavedSensor> = persistentListOf(),
     /** GPS permission and switch only; GPS itself stays off until a ride starts (BAT-01). */
     val gps: GpsAvailability = GpsAvailability.READY,
-    /** The training plan followed and today in it (T7.4b); null = none. */
-    val plan: ActivePlan? = null,
+    /** The active profile's training objective (Fase 16 §2); null = not chosen yet. */
+    val trainingGoal: TrainingGoal? = null,
+    /** Today's/tomorrow's recommendation (T16.7, Fase 16 §4); null without a goal or plan yet. */
+    val trainingDashboard: TrainingDashboard? = null,
     /** A newer RideComp release to download (T10.9); null = none or put off. */
     val update: AppRelease? = null,
     /** "Download your region's map" (T11.12): the region of the last ride when not installed. */
@@ -111,9 +117,16 @@ data class HomeUseCases(
     val observeBackupReminder: ObserveBackupReminderUseCase,
     val snoozeBackupReminder: SnoozeBackupReminderUseCase,
     val device: HomeDeviceUseCases,
-    val observeActivePlan: ObserveActivePlanUseCase,
+    val training: HomeTrainingUseCases,
     val updates: HomeUpdateUseCases,
     val maps: HomeMapUseCases,
+)
+
+/** Today's training recommendation on Home (T16.7, Fase 16 §4). */
+data class HomeTrainingUseCases(
+    val observeProfileChoice: ObserveProfileChoiceUseCase,
+    val observeGoal: ObserveTrainingGoalUseCase,
+    val getDashboard: GetTrainingDashboardUseCase,
 )
 
 /** The region map offer (T11.12). */
@@ -141,7 +154,18 @@ class HomeViewModel(private val useCases: HomeUseCases) :
     UdfViewModel<HomeUiState, HomeUiEvent, HomeEffect>(HomeUiState()) {
     init {
         refreshDevice()
-        viewModelScope.launch { useCases.observeActivePlan().collect { plan -> updateState { copy(plan = plan) } } }
+        viewModelScope.launch {
+            useCases.training.observeProfileChoice().collectLatest { choice ->
+                val profileId = choice.selected?.id
+                updateState { copy(trainingGoal = null, trainingDashboard = null) }
+                if (profileId == null) return@collectLatest
+                useCases.training.observeGoal(profileId).collectLatest { goal ->
+                    updateState { copy(trainingGoal = goal) }
+                    val dashboard = if (goal != null) useCases.training.getDashboard(profileId) else null
+                    updateState { copy(trainingDashboard = dashboard) }
+                }
+            }
+        }
         // Opening the app checks for a new release at most once a day, when the rider allows it (D-103).
         viewModelScope.launch { useCases.updates.check() }
         viewModelScope.launch { useCases.updates.observe().collect { updateState { copy(update = it) } } }

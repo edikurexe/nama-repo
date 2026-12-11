@@ -34,6 +34,8 @@ import com.ridecomp.feature.training.viewmodel.RecordsUiEvent
 import com.ridecomp.feature.training.viewmodel.RecordsUiState
 import com.ridecomp.feature.training.viewmodel.RecordsViewModel
 import com.ridecomp.ui.R as UiR
+import com.ridecomp.ui.component.Badge
+import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.Choice
 import com.ridecomp.ui.component.ChoiceChips
@@ -125,9 +127,9 @@ private fun RecordRow(record: PersonalRecord, formatter: UnitFormatter, hasDivid
     ListCardRow(
         title = record.key.label(),
         subtitle = stringResource(R.string.records_set_on, record.activityName, date),
-        value = record.key.valueText(record.value, formatter),
         hasDivider = hasDivider,
         onClick = onClick,
+        trailing = { Badge(text = record.key.valueText(record.value, formatter), tone = BadgeTone.ACCENT) },
     )
 }
 

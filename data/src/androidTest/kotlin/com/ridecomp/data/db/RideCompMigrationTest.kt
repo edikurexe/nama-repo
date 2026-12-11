@@ -188,6 +188,34 @@ class RideCompMigrationTest {
         }
     }
 
+    @Test
+    fun migrate_10_to_11_adds_training_goal_and_daily_plan_deleted_with_their_profile() {
+        helper.createDatabase(TEST_DB_11, 10).apply {
+            insertProfiles()
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB_11, 11, true, RideCompMigrations.MIGRATION_10_11)
+
+        db.execSQL(
+            "INSERT INTO training_goals (activity_profile_id, goal, updated_at) VALUES (1, 'endurance', 5)",
+        )
+        db.execSQL(
+            "INSERT INTO daily_plans (activity_profile_id, date_epoch_day, day_type, target_duration_s, " +
+                "generated_at) VALUES (1, 20000, 'easy', 2700, 5)",
+        )
+        db.execSQL("PRAGMA foreign_keys = ON")
+        db.execSQL("DELETE FROM activity_profiles WHERE id = 1")
+        db.query("SELECT COUNT(*) FROM training_goals").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+        }
+        db.query("SELECT COUNT(*) FROM daily_plans").use { cursor ->
+            cursor.moveToFirst()
+            assertEquals(0, cursor.getInt(0))
+        }
+    }
+
     /** Road (id 1) and MTB (id 3), as seeded on a real install. */
     private fun SupportSQLiteDatabase.insertProfiles() {
         listOf(1 to "road", 3 to "mtb").forEachIndexed { order, (id, kind) ->
@@ -221,5 +249,6 @@ class RideCompMigrationTest {
         const val TEST_DB_8 = "migration-8-test.db"
         const val TEST_DB_8_EMPTY = "migration-8-empty-test.db"
         const val TEST_DB_9 = "migration-9-test.db"
+        const val TEST_DB_11 = "migration-11-test.db"
     }
 }

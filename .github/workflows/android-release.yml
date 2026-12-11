@@ -57,7 +57,7 @@ jobs:
       - name: Build Release APK (R8 Optimized)
         run: |
           VERSION_CODE=$((1000 + ${{ github.run_number }}))
-          VERSION_NAME="1.1.${{ github.run_number }}"
+          VERSION_NAME="1.2.${{ github.run_number }}"
           ./gradlew :app:assembleRelease --no-daemon --dependency-verification=off \
             -Pridecomp.versionCode="$VERSION_CODE" \
             -Pridecomp.versionName="$VERSION_NAME"
@@ -79,10 +79,10 @@ jobs:
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.${{ github.run_number }}
-          name: RideComp v1.1.${{ github.run_number }}
+          tag_name: v1.2.${{ github.run_number }}
+          name: RideComp v1.2.${{ github.run_number }}
           body: |
-            Build **Release (R8 aktif & signed)** RideComp — jauh lebih ringan, cepat, dan mulus di HP low-end (termasuk Snapdragon 625 / Redmi Note 4X).
+            Build **Release (R8 aktif & signed)** RideComp berbasis **upstream v0.11.0** + seluruh fitur custom `nama-repo` (koreksi elevasi DEM otomatis Open-Meteo, dummy GPS device Garmin/Wahoo FIT/GPX, dan in-app update ke repo ini).
             Pilih APK sesuai HP kamu:
             - **RideComp-arm64-v8a-release.apk** — untuk hampir semua HP Android 64-bit (termasuk Redmi Note 4X / mido).
             - **RideComp-armeabi-v7a-release.apk** — untuk HP Android 32-bit lama.

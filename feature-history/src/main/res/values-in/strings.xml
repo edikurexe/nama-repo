@@ -3,7 +3,6 @@
     <string name="history_tab_activities">Aktivitas</string>
     <string name="history_tab_records">Rekor</string>
     <string name="history_tab_segments">Segmen</string>
-    <string name="history_tab_training">Latihan</string>
     <string name="history_title">Riwayat</string>
     <string name="history_empty">Ride pertamamu akan muncul di sini, lengkap dengan statistik dan file FIT.</string>
     <string name="history_empty_action">MULAI RIDE PERTAMA</string>
@@ -37,21 +36,20 @@
     <string name="strava_step_3">3. Pilih “File”, pilih file .fit lalu simpan. Kecepatan, jarak, elevasi, dan (mulai Fase 2) heart rate, cadence, serta power tampil di Strava.</string>
     <string name="strava_note">Upload otomatis lewat Strava API adalah fitur opsional berikutnya dan memerlukan langganan Strava.</string>
     <string name="strava_open">BUKA HALAMAN UPLOAD STRAVA</string>
+    <string name="history_month_summary_title">Ringkasan bulan ini</string>
     <string name="history_month">Bulan ini</string>
     <string name="history_month_rides">Ride</string>
     <string name="history_month_ascent">Tanjakan</string>
     <string name="history_moving">bergerak</string>
     <string name="history_ascent_unit">%1$s ↑</string>
+    <string name="history_track_description">Jalur ride</string>
     <string name="history_today">Hari ini</string>
     <string name="history_yesterday">Kemarin</string>
     <string name="history_when">%1$s · %2$s</string>
     <string name="history_empty_title">Belum ada ride</string>
     <string name="history_empty_restore">Punya backup? Restore dari file</string>
     <string name="detail_back">Kembali</string>
-    <string name="detail_lap_column">LAP</string>
-    <string name="detail_lap_distance">JARAK</string>
-    <string name="detail_lap_time">WAKTU</string>
-    <string name="detail_lap_hr">HR</string>
+    <string name="detail_lap_fastest">Tercepat</string>
     <string name="detail_create_segment">Buat segmen dari ride ini</string>
     <string name="detail_route">Rute ride ini</string>
     <string name="detail_avg_hr">Rata HR</string>
@@ -164,4 +162,6 @@
     <string name="detail_ftp_profile">Berdasarkan FTP %1$d W</string>
     <string name="detail_ftp_best_20_min">Berdasarkan perkiraan FTP %1$d W (95%% dari power 20 menit terbaik, 6 minggu terakhir)</string>
     <string name="detail_ftp_weight">Berdasarkan berat %1$s kg dan perkiraan FTP %2$d W</string>
+    <string name="history_open_map">Buka peta interaktif</string>
+    <string name="history_map_title">Peta aktivitas</string>
 </resources>

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ridecomp.core.usecase.AnalysisRequests
 import com.ridecomp.core.usecase.AnalyzeActivitiesUseCase
+import com.ridecomp.core.usecase.CheckStravaConnectionUseCase
 import com.ridecomp.core.usecase.ClearShareCardsUseCase
 import com.ridecomp.core.usecase.ObserveHistoryCountUseCase
 import com.ridecomp.core.usecase.ObserveOnboardingDoneUseCase
@@ -24,6 +25,7 @@ data class StravaQueue(
     val requests: StravaUploadRequests,
     val queueNewRides: QueueNewRidesForStravaUseCase,
     val process: ProcessStravaUploadsUseCase,
+    val checkConnection: CheckStravaConnectionUseCase,
 )
 
 /**
@@ -58,6 +60,9 @@ class AppViewModel(
                 strava.process()
             }
         }
+        // Catches up on a Strava revoke sooner than the next natural refresh (T15.2). Once per app
+        // session: this use case runs only from here, in this one-shot init block.
+        viewModelScope.launch { strava.checkConnection() }
     }
 
     private companion object {

@@ -313,21 +313,15 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    RideCompDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(message) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = RideCompDimens.touchTargetMin)) {
-                Text(confirmLabel, color = RideCompTheme.colors.danger)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = RideCompDimens.touchTargetMin)) {
-                Text(dismissLabel)
-            }
-        },
-        containerColor = RideCompTheme.colors.surface,
+        title = title,
+        confirmLabel = confirmLabel,
+        onConfirm = onConfirm,
+        dismissLabel = dismissLabel,
+        onDismiss = onDismiss,
+        isConfirmDestructive = true,
+        content = { Text(message, style = RideCompTheme.typography.body, color = RideCompTheme.colors.textSecondary) },
     )
 }
 
@@ -343,7 +337,8 @@ fun <T> PickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard),
+        title = { Text(title, style = RideCompTheme.typography.cardTitle, color = RideCompTheme.colors.textPrimary) },
         text = {
             LazyColumn {
                 items(choices, key = { it.label }) { choice ->

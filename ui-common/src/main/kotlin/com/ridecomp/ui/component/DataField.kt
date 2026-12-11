@@ -1,6 +1,5 @@
 package com.ridecomp.ui.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,8 +80,8 @@ fun DataField(
     val labelStyle = if (isHero) typography.dataLabelHero else typography.dataLabel
     val upperLabel = remember(label) { label.uppercase() }
     Column(
+        // No own background: the grid draws the card, a lone field sits on the page (Fase 20).
         modifier = modifier
-            .background(colors.bg)
             .padding(
                 horizontal = if (isHero) RideCompDimens.spacingM else RideCompDimens.spacingSm,
                 vertical = RideCompDimens.cardGap,
@@ -92,7 +91,14 @@ fun DataField(
             },
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            BasicText(text = upperLabel, style = labelStyle.copy(color = labelColor), maxLines = 1)
+            // The label gives way (ellipsis) when a tag shares the row in a narrow card.
+            BasicText(
+                text = upperLabel,
+                style = labelStyle.copy(color = labelColor),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             if (tag != null) {
                 BasicText(text = tag, style = labelStyle.copy(color = colors.tagColor(tagTone)), maxLines = 1)
             } else if (unit != null) {

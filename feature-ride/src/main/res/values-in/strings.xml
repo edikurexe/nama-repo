@@ -328,6 +328,7 @@
     <string name="bike_delete_message">Hanya data sepeda ini yang dihapus; riwayat ride tetap ada.</string>
     <string name="pre_ride_bike">Sepeda</string>
     <string name="pre_ride_manage_bikes">Kelola</string>
+    <string name="pre_ride_manage_sensors">Kelola sensor</string>
 
     <!-- Kembali ke start (T7.2) -->
     <string name="ride_back_to_start">Ke start</string>
@@ -394,10 +395,6 @@
     <string name="session_range_above">Target di atas %1$d %2$s</string>
     <string name="session_time">%1$s / %2$s</string>
     <string name="session_done">✓ Selesai</string>
-    <string name="home_plan_label">Rencana · %1$s · minggu %2$d/%3$d</string>
-    <string name="home_plan_today">Hari ini: %1$s</string>
-    <string name="home_plan_rest">Hari ini istirahat: pemulihan juga bagian dari latihan.</string>
-    <string name="home_plan_start">MULAI SESI</string>
     <string name="pre_ride_session">Sesi hari ini</string>
     <string name="pre_ride_session_description">Layar ride menampilkan zona target; HP memberi tahu bila sesi santai jadi terlalu berat.</string>
 
@@ -431,4 +428,22 @@
     <string name="home_map_error_file">File peta rusak dan sudah dihapus. Coba lagi.</string>
     <string name="home_map_error_space">Ruang penyimpanan HP tidak cukup.</string>
     <string name="home_map_error_limit">Batas peta offline penuh. Hapus peta lain atau naikkan batas di Setelan → Peta.</string>
+
+    <!-- Kartu latihan (T16.7, Fase 16 §4) -->
+    <string name="home_training_label">Latihan hari ini</string>
+    <string name="home_training_cta">Lihat detail</string>
+    <string name="home_training_empty_body">Dapat rekomendasi harian dan pengingat sesuai objektifmu.</string>
+    <string name="home_training_empty_cta">Atur tujuan latihanmu</string>
+    <string name="home_training_day_rest">Istirahat</string>
+    <string name="home_training_day_easy">Easy ride</string>
+    <string name="home_training_day_tempo">Tempo ride</string>
+    <string name="home_training_day_interval">Interval</string>
+    <string name="home_training_reason_rest_scheduled">Rest day mingguan supaya tidak overtraining.</string>
+    <string name="home_training_reason_rest_low_form">Form lagi rendah — istirahat dulu untuk pulih.</string>
+    <string name="home_training_reason_easy_low_form">Form lagi rendah, hari ini easy ride.</string>
+    <string name="home_training_reason_easy_weight_loss">Intensitas santai, durasi lebih panjang untuk bakar lebih banyak.</string>
+    <string name="home_training_reason_tempo_build">Tempo ride stabil untuk bangun basis.</string>
+    <string name="home_training_reason_interval_fresh">Kamu lagi segar — cocok untuk interval.</string>
+    <string name="home_training_reason_event_taper">Taper sebelum event — beban dikurangi, tetap segar.</string>
+    <string name="home_training_reason_event_build">Membangun menuju target event.</string>
 </resources>

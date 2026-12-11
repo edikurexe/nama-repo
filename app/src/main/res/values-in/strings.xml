@@ -2,8 +2,8 @@
 <resources>
     <string name="nav_home">Ride</string>
     <string name="nav_history">Riwayat</string>
+    <string name="nav_training">Latihan</string>
     <string name="nav_routes">Rute</string>
-    <string name="nav_sensors">Sensor</string>
     <string name="nav_settings">Setelan</string>
 
     <!-- Widget layar utama (T9.2) -->

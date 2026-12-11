@@ -3,8 +3,8 @@
     <string name="app_name" translatable="false">RideComp</string>
     <string name="nav_home">Ride</string>
     <string name="nav_history">History</string>
+    <string name="nav_training">Training</string>
     <string name="nav_routes">Routes</string>
-    <string name="nav_sensors">Sensors</string>
     <string name="nav_settings">Settings</string>
 
     <!-- Home screen widget (T9.2) -->

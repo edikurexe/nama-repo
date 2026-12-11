@@ -43,6 +43,18 @@ interface TrackPointDao {
     /** Last stored point of a ride, used to resume after a crash. */
     @Query("SELECT * FROM ${DbNames.TABLE_TRACK_POINTS} WHERE activity_id = :activityId ORDER BY t DESC LIMIT 1")
     suspend fun getLast(activityId: Long): TrackPointEntity?
+
+    /**
+     * A handful of points spread evenly over the ride (history/route card thumbnails, Fase 18 lanjutan):
+     * averages the points inside each [bucketMs] slice of time instead of reading every sample into
+     * memory, so a long ride still costs one aggregate scan, never a full in-app downsample (DATA-04).
+     */
+    @Query(
+        "SELECT AVG(lat) AS lat, AVG(lon) AS lon FROM ${DbNames.TABLE_TRACK_POINTS} " +
+            "WHERE activity_id = :activityId AND lat IS NOT NULL AND lon IS NOT NULL " +
+            "GROUP BY t / :bucketMs ORDER BY t / :bucketMs ASC",
+    )
+    suspend fun getRoutePreview(activityId: Long, bucketMs: Long): List<LatLonRow>
 }
 
 /** A position read without the rest of the track point. */

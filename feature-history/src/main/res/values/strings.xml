@@ -3,7 +3,6 @@
     <string name="history_tab_activities">Activities</string>
     <string name="history_tab_records">Records</string>
     <string name="history_tab_segments">Segments</string>
-    <string name="history_tab_training">Training</string>
     <string name="history_title">History</string>
     <string name="history_empty">Your first ride will show up here, with its stats and FIT file.</string>
     <string name="history_empty_action">START FIRST RIDE</string>
@@ -37,21 +36,20 @@
     <string name="strava_step_3">3. Choose “File”, select the .fit file and save. Speed, distance, elevation and (from Phase 2) heart rate, cadence and power appear in Strava.</string>
     <string name="strava_note">Automatic upload via the Strava API is an optional later feature and needs a Strava subscription.</string>
     <string name="strava_open">OPEN STRAVA UPLOAD PAGE</string>
+    <string name="history_month_summary_title">This month\'s summary</string>
     <string name="history_month">This month</string>
     <string name="history_month_rides">Rides</string>
     <string name="history_month_ascent">Climbing</string>
     <string name="history_moving">moving</string>
     <string name="history_ascent_unit">%1$s ↑</string>
+    <string name="history_track_description">Ride track</string>
     <string name="history_today">Today</string>
     <string name="history_yesterday">Yesterday</string>
     <string name="history_when">%1$s · %2$s</string>
     <string name="history_empty_title">No rides yet</string>
     <string name="history_empty_restore">Have a backup? Restore from file</string>
     <string name="detail_back">Back</string>
-    <string name="detail_lap_column">LAP</string>
-    <string name="detail_lap_distance">DIST</string>
-    <string name="detail_lap_time">TIME</string>
-    <string name="detail_lap_hr">HR</string>
+    <string name="detail_lap_fastest">Fastest</string>
     <string name="detail_create_segment">Create a segment from this ride</string>
     <string name="detail_route">Route of this ride</string>
     <string name="detail_avg_hr">Avg HR</string>
@@ -164,4 +162,6 @@
     <string name="detail_ftp_profile">Based on FTP %1$d W</string>
     <string name="detail_ftp_best_20_min">Based on estimated FTP %1$d W (95%% of your best 20-minute power in the last 6 weeks)</string>
     <string name="detail_ftp_weight">Based on weight %1$s kg and estimated FTP %2$d W</string>
+    <string name="history_open_map">Open interactive map</string>
+    <string name="history_map_title">Ride map</string>
 </resources>

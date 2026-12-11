@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches `Accent` in :ui-common (RideCompColors.kt); duplicated because :platform cannot depend on
+         :ui-common. Used only by the recording notification's progress bar (Fase 17). -->
+    <color name="notification_progress_accent">#FFFC6A1E</color>
+</resources>

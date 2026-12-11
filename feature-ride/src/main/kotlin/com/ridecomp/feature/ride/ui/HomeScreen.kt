@@ -55,18 +55,20 @@ import com.ridecomp.core.engine.recording.BatteryStatus
 import com.ridecomp.core.engine.sensors.SavedSensor
 import com.ridecomp.core.engine.sensors.SensorKind
 import com.ridecomp.core.engine.sensors.isBatteryLow
+import com.ridecomp.core.engine.training.DailyPlan
+import com.ridecomp.core.engine.training.PlanReason
+import com.ridecomp.core.engine.training.TrainingDayType
 import com.ridecomp.core.engine.update.AppRelease
 import com.ridecomp.core.model.Activity
-import com.ridecomp.core.usecase.ActivePlan
+import com.ridecomp.core.model.TrainingGoal
+import com.ridecomp.core.model.TrainingGoalType
 import com.ridecomp.core.usecase.BackupReminder
 import com.ridecomp.core.usecase.GpsAvailability
 import com.ridecomp.core.usecase.MapRegionOffer
 import com.ridecomp.core.usecase.RecoveryChoice
+import com.ridecomp.core.usecase.TrainingDashboard
 import com.ridecomp.core.util.UnitFormatter
 import com.ridecomp.feature.ride.R
-import com.ridecomp.feature.ride.model.displayName
-import com.ridecomp.feature.ride.model.feelRes
-import com.ridecomp.feature.ride.model.summary
 import com.ridecomp.feature.ride.viewmodel.HomeEffect
 import com.ridecomp.feature.ride.viewmodel.HomeUiEvent
 import com.ridecomp.feature.ride.viewmodel.HomeUiState
@@ -77,6 +79,7 @@ import com.ridecomp.ui.component.BigButtonSize
 import com.ridecomp.ui.component.BigButtonStyle
 import com.ridecomp.ui.component.CardTone
 import com.ridecomp.ui.component.ConfirmDialog
+import com.ridecomp.ui.component.EmptyState
 import com.ridecomp.ui.component.LinkText
 import com.ridecomp.ui.component.RideCompCard
 import com.ridecomp.ui.component.StatusTone
@@ -87,6 +90,7 @@ import com.ridecomp.ui.theme.RideCompTheme
 import com.ridecomp.ui.udf.ObserveEffects
 import com.ridecomp.ui.util.thenIf
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.collections.immutable.persistentListOf
@@ -102,6 +106,8 @@ fun HomeRoute(
     tipContent: (@Composable () -> Unit)? = null,
     /** The sensor tiles open the Sensors tab (novice test, D-86). */
     onOpenSensors: () -> Unit = {},
+    /** The training card opens the Training tab (T16.7, Fase 16 §4). */
+    onOpenTraining: () -> Unit = {},
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -124,6 +130,7 @@ fun HomeRoute(
         modifier = modifier,
         tipContent = tipContent,
         onOpenSensors = onOpenSensors,
+        onOpenTraining = onOpenTraining,
     )
 }
 
@@ -135,6 +142,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     tipContent: (@Composable () -> Unit)? = null,
     onOpenSensors: () -> Unit = {},
+    onOpenTraining: () -> Unit = {},
 ) {
     var isDiscardDialogShown by remember { mutableStateOf(false) }
     val format = remember(state.unitSystem) { UnitFormatter(state.unitSystem) }
@@ -176,7 +184,7 @@ fun HomeScreen(
             )
         } else if (state.recoverable == null) {
             // With an unsaved ride waiting, its card decides first: no second ride to start by mistake.
-            state.plan?.let { PlanSessionCard(it, onEvent) }
+            TrainingTodayCard(state.trainingGoal, state.trainingDashboard, format, onOpenTraining)
             BigButton(
                 text = stringResource(R.string.ride_start_button),
                 onClick = { onEvent(HomeUiEvent.StartRide) },
@@ -201,49 +209,72 @@ fun HomeScreen(
     }
 }
 
-/** Today in the followed training plan (T7.4b): the session with "Mulai sesi", or a rest day. */
+/**
+ * Today's coach recommendation (T16.7, Fase 16 §4): day type, duration and a "Lihat detail" link to the
+ * Training tab. Without a goal, an invite to set one instead (§4 "belum pilih objektif").
+ */
 @Composable
-private fun PlanSessionCard(plan: ActivePlan, onEvent: (HomeUiEvent) -> Unit) {
-    val today = plan.today ?: return
+private fun TrainingTodayCard(
+    goal: TrainingGoal?,
+    dashboard: TrainingDashboard?,
+    formatter: UnitFormatter,
+    onOpenTraining: () -> Unit,
+) {
+    if (goal == null) {
+        EmptyState(
+            message = stringResource(R.string.home_training_empty_body),
+            actionLabel = stringResource(R.string.home_training_empty_cta),
+            onAction = onOpenTraining,
+        )
+        return
+    }
+    val plan = dashboard?.todayPlan ?: return
     val colors = RideCompTheme.colors
     RideCompCard(tone = CardTone.OK) {
         Text(
-            text = stringResource(
-                R.string.home_plan_label,
-                plan.plan.displayName(),
-                today.weekNumber,
-                plan.plan.weeks.size,
-            ).uppercase(),
+            text = stringResource(R.string.home_training_label).uppercase(),
             style = RideCompTheme.typography.dataLabel,
             color = colors.ok,
         )
-        val session = today.session
-        if (session == null) {
+        Text(text = stringResource(dayTypeRes(plan.dayType)), style = RideCompTheme.typography.cardTitle)
+        if (plan.dayType != TrainingDayType.REST) {
             Text(
-                text = stringResource(R.string.home_plan_rest),
+                text = formatter.duration(plan.targetDurationS * Units.MS_PER_SECOND),
                 style = RideCompTheme.typography.body,
-                color = colors.textPrimary,
+                color = colors.textSecondary,
             )
-            return@RideCompCard
         }
-        Text(
-            text = stringResource(R.string.home_plan_today, session.summary()),
-            style = RideCompTheme.typography.cardTitle,
-            color = colors.textPrimary,
-        )
-        Text(
-            text = stringResource(session.intensity.feelRes()),
-            style = RideCompTheme.typography.caption,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(bottom = RideCompDimens.spacingSm),
-        )
-        BigButton(
-            text = stringResource(R.string.home_plan_start),
-            onClick = { onEvent(HomeUiEvent.StartRide) },
-            size = BigButtonSize.SECONDARY,
-            style = BigButtonStyle.SECONDARY,
-        )
+        plan.reason?.let {
+            Text(
+                text = stringResource(reasonRes(it)),
+                style = RideCompTheme.typography.caption,
+                color = colors.textTertiary,
+                modifier = Modifier.padding(bottom = RideCompDimens.spacingSm),
+            )
+        }
+        LinkText(text = stringResource(R.string.home_training_cta), onClick = onOpenTraining)
     }
+}
+
+/** Mirrors feature-training's own day-type/reason mapping; modules can't share private composables. */
+@StringRes
+private fun dayTypeRes(dayType: TrainingDayType): Int = when (dayType) {
+    TrainingDayType.REST -> R.string.home_training_day_rest
+    TrainingDayType.EASY -> R.string.home_training_day_easy
+    TrainingDayType.TEMPO -> R.string.home_training_day_tempo
+    TrainingDayType.INTERVAL -> R.string.home_training_day_interval
+}
+
+@StringRes
+private fun reasonRes(reason: PlanReason): Int = when (reason) {
+    PlanReason.REST_SCHEDULED -> R.string.home_training_reason_rest_scheduled
+    PlanReason.REST_LOW_FORM -> R.string.home_training_reason_rest_low_form
+    PlanReason.EASY_LOW_FORM -> R.string.home_training_reason_easy_low_form
+    PlanReason.EASY_WEIGHT_LOSS -> R.string.home_training_reason_easy_weight_loss
+    PlanReason.TEMPO_BUILD -> R.string.home_training_reason_tempo_build
+    PlanReason.INTERVAL_FRESH -> R.string.home_training_reason_interval_fresh
+    PlanReason.EVENT_TAPER -> R.string.home_training_reason_event_taper
+    PlanReason.EVENT_BUILD -> R.string.home_training_reason_event_build
 }
 
 /** "Ride**Comp**" logo and the phone battery (13-UI-SCREENS #3). */
@@ -708,6 +739,19 @@ private fun HomeScreenPreview() {
                 sensors = persistentListOf(
                     SavedSensor("A", "HRM", setOf(SensorKind.HEART_RATE), lastBatteryPercent = 82),
                     SavedSensor("B", "CSC", setOf(SensorKind.SPEED_CADENCE), lastBatteryPercent = 12),
+                ),
+                trainingGoal = TrainingGoal(activityProfileId = 1, goal = TrainingGoalType.ENDURANCE),
+                trainingDashboard = TrainingDashboard(
+                    todayPlan = DailyPlan(
+                        activityProfileId = 1,
+                        date = LocalDate.now(),
+                        dayType = TrainingDayType.EASY,
+                        targetDurationS = 1_800,
+                        reason = PlanReason.EASY_LOW_FORM,
+                        generatedAtMs = 0,
+                    ),
+                    tomorrowPlan = null,
+                    review = null,
                 ),
             ),
             onEvent = {},

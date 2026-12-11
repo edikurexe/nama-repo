@@ -68,8 +68,15 @@ sealed interface RoutesEffect {
 class RoutesViewModel(
     observeRoutes: ObserveRoutesUseCase,
     observeSettings: ObserveRideSettingsUseCase,
+    observeMapTiles: ObserveMapTilesUseCase,
     private val importGpx: ImportGpxUseCase,
 ) : UdfViewModel<RoutesUiState, RoutesUiEvent, RoutesEffect>(RoutesUiState()) {
+    /** Whether a card's map snapshot (Fase 18 lanjutan) may use online tiles or the tile cache;
+     * watched only while the list is shown (same pattern as [ActivityDetailViewModel]). */
+    val mapSource: StateFlow<MapSource> = observeMapTiles()
+        .map { MapSource(isOnline = it.isOnline, isCached = it.hasCache) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(MAP_SOURCE_STOP_TIMEOUT_MS), MapSource())
+
     init {
         viewModelScope.launch {
             combine(observeRoutes(), observeSettings()) { routes, settings -> routes to settings.unitSystem }
@@ -232,3 +239,6 @@ internal fun List<RoutePoint>.elevationChart(units: UnitSystem): ImmutableList<C
         .map { ChartValue(it.cumDistanceM / distanceDivisor, it.elevationM?.div(elevationDivisor)) }
         .toImmutableList()
 }
+
+/** Keeps the network watch across quick configuration changes only (CO-07). */
+private const val MAP_SOURCE_STOP_TIMEOUT_MS = 5_000L

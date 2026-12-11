@@ -81,6 +81,7 @@
     <string name="segment_how_it_works">Once saved, past and future rides that pass this part in the same direction are matched automatically, with your rank and record. While recording, a segment card appears as you reach the start.</string>
     <!-- Training load (T4.4, 12-FEATURE-SPECS §10) -->
     <string name="training_empty">No training load yet. It needs a heart-rate sensor (and HR max or birth year in your profile) or a power meter with your FTP.</string>
+    <string name="training_analysis_section">Training load analysis</string>
     <string name="training_disclaimer">Estimates to follow your training trend, not medical values.</string>
     <string name="training_fitness">Fitness</string>
     <string name="training_fatigue">Fatigue</string>
@@ -105,6 +106,54 @@
     <string name="training_week_load">Load</string>
     <string name="training_zones">Heart-rate zones this week</string>
     <string name="training_zone">Z%1$d</string>
+    <!-- Training coach (T16.6, Fase 16 §5) -->
+    <string name="training_goal_empty_title">Set your training goal</string>
+    <string name="training_goal_empty_body">Get a daily recommendation and reminders based on your objective.</string>
+    <string name="training_goal_empty_cta">Set your training goal</string>
+    <string name="training_goal_change">Change goal</string>
+    <string name="training_goal_pick_title">Choose your training goal</string>
+    <string name="training_goal_endurance">Build endurance</string>
+    <string name="training_goal_performance">Boost performance</string>
+    <string name="training_goal_weight_loss">Lose weight</string>
+    <string name="training_goal_event_prep">Prepare for an event</string>
+    <string name="training_goal_endurance_hint">Zone 2 base, the foundation for every goal</string>
+    <string name="training_goal_performance_hint">Threshold and VO2max work</string>
+    <string name="training_goal_weight_loss_hint">More volume, moderate intensity</string>
+    <string name="training_goal_event_prep_hint">Base, then taper before race day</string>
+    <string name="training_goal_event_date">Target date</string>
+    <string name="training_goal_event_date_pick">Pick a date</string>
+    <!-- Daily reminder (T16.8, Fase 16 §7) -->
+    <string name="training_reminder_title">Daily reminder</string>
+    <string name="training_reminder_description">A notification with today\'s recommendation, at the time below.</string>
+    <string name="training_reminder_time">Time: %1$02d:%2$02d</string>
+    <string name="training_goal_save">Save</string>
+    <string name="training_today">Today</string>
+    <string name="training_today_minutes_unit">min</string>
+    <string name="training_tomorrow">Tomorrow</string>
+    <string name="training_tomorrow_note">Can still change depending on today\'s result</string>
+    <string name="training_day_rest">Rest</string>
+    <string name="training_day_easy">Easy ride</string>
+    <string name="training_day_tempo">Tempo ride</string>
+    <string name="training_day_interval">Intervals</string>
+    <string name="training_reason_rest_scheduled">Your weekly rest day — keeps overtraining away.</string>
+    <string name="training_reason_rest_low_form">Your form dipped — rest up today so you can recover.</string>
+    <string name="training_reason_easy_low_form">Form\'s still low, so take it easy today.</string>
+    <string name="training_reason_easy_weight_loss">Easy and long today, for more calories burned overall.</string>
+    <string name="training_reason_tempo_build">Steady tempo today, to build up your base.</string>
+    <string name="training_reason_interval_fresh">You\'re fresh — time to push some intervals!</string>
+    <string name="training_reason_event_taper">Tapering for your event — less load, same freshness.</string>
+    <string name="training_reason_event_build">Building up toward your event target.</string>
+    <string name="training_settings_section">Settings</string>
+    <string name="training_review_title">Review</string>
+    <string name="training_review_on_target">On target</string>
+    <string name="training_review_lighter">Lighter than planned</string>
+    <string name="training_review_heavier">Heavier than planned</string>
+    <string name="training_review_insight_rest_taken">Nice, rest day taken as planned.</string>
+    <string name="training_review_insight_rode_on_rest_day">You rode on what was meant to be a rest day.</string>
+    <string name="training_review_insight_on_target">Right on plan today!</string>
+    <string name="training_review_insight_lighter_than_plan">A bit lighter than the target — that\'s fine.</string>
+    <string name="training_review_insight_heavier_than_plan">You rode heavier than the target today.</string>
+    <string name="training_review_insight_no_ride_recorded">No ride recorded yet today.</string>
     <!-- Share card (T4.5, 12-FEATURE-SPECS §11) -->
     <string name="share_title">Share</string>
     <string name="share_missing">This ride was deleted.</string>
@@ -187,6 +236,7 @@
     <string name="plan_card_title">Training plan</string>
     <string name="plan_card_none">Pick a goal (zone 2 base, race prep, Gran Fondo) or build your own; today\'s ride shows here.</string>
     <string name="plan_card_week">%1$s · week %2$d/%3$d</string>
+    <string name="plan_progress">Week %1$d/%2$d</string>
     <string name="plan_card_today">Today: %1$s</string>
     <string name="plan_card_finished">Plan finished. Well done!</string>
     <string name="plans_title">Training plans</string>

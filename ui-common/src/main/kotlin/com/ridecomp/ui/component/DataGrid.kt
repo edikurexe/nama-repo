@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
@@ -32,20 +35,25 @@ fun DataGrid(
     cell: @Composable (index: Int, modifier: Modifier) -> Unit,
 ) {
     val rows = gridRows(count, isFirstFullWidth)
-    // Light theme: 2 dp dividers stay visible in sunlight (13-UI-SCREENS #31).
-    val divider =
-        if (RideCompTheme.colors.isDark) RideCompDimens.dividerThickness else RideCompDimens.dividerThicknessLight
+    // Flat rounded cards on the page background (Fase 20): no shadow, blur or gradient on the ride screen.
+    val gap = RideCompDimens.cardGap
+    val shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard)
+    val cellBackground = RideCompTheme.colors.surface
     Column(
-        modifier = modifier.fillMaxSize().background(RideCompTheme.colors.divider),
-        verticalArrangement = Arrangement.spacedBy(divider),
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = RideCompDimens.spacingSm, vertical = RideCompDimens.spacingXs),
+        verticalArrangement = Arrangement.spacedBy(gap),
     ) {
         rows.forEachIndexed { rowIndex, row ->
             val isHeroRow = rowIndex == 0 && isFirstFullWidth && row.size == 1
             Row(
                 modifier = Modifier.fillMaxWidth().weight(if (isHeroRow) firstRowWeight else 1f),
-                horizontalArrangement = Arrangement.spacedBy(divider),
+                horizontalArrangement = Arrangement.spacedBy(gap),
             ) {
-                row.forEach { index -> cell(index, Modifier.weight(1f).fillMaxHeight()) }
+                row.forEach { index ->
+                    cell(index, Modifier.weight(1f).fillMaxHeight().clip(shape).background(cellBackground))
+                }
             }
         }
     }

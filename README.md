@@ -102,7 +102,7 @@ server/          Strava token server (Cloudflare Worker)
 docs/            specs, rules, decisions, feature reports
 ```
 
-The specifications and working rules live in [`docs/`](docs), grouped by folder (product, architecture, planning, rules, testing, releases, reports): see the map in [docs/README.md](docs/README.md). **New contributors start with [docs/STATUS.md](docs/STATUS.md)**: current status, the next task and setup. Agent rules: [CLAUDE.md](CLAUDE.md).
+The specifications and working rules live in [`docs/`](docs), grouped by `core/` (cross-phase specs and rules) and one folder per phase: see the map in [docs/INDEX.md](docs/INDEX.md). **New contributors start with [docs/MEMORY.md](docs/MEMORY.md)**: current status, the next task and setup. Agent rules: [CLAUDE.md](CLAUDE.md).
 
 ## Contributing
 

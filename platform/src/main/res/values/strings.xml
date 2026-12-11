@@ -27,6 +27,12 @@
     <string name="sms_location_unknown">Location unknown.</string>
     <string name="sms_safe">RideComp: %1$s is safe. Thank you.</string>
     <string name="sms_rider_unknown">the rider</string>
+    <string name="notification_channel_training_reminder">Training reminder</string>
+    <string name="notification_channel_training_reminder_description">Daily reminder of today\'s recommended session.</string>
+    <string name="notification_title_training_reminder">Training reminder</string>
+    <string name="notification_body_training_rest">Today: rest day.</string>
+    <string name="notification_body_training_session">Today: %1$s ride.</string>
+    <string name="notification_body_training_no_plan">Open RideComp to see today\'s recommendation.</string>
 
     <!-- Voice announcements (T7.1) -->
     <plurals name="voice_kilometers">

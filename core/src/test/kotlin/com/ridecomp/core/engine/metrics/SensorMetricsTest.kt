@@ -1,10 +1,12 @@
 package com.ridecomp.core.engine.metrics
 
+import com.ridecomp.core.config.EstimatedPowerConfig
 import com.ridecomp.core.model.RidingPosition
 import com.ridecomp.core.model.Sex
 import com.ridecomp.core.model.Surface
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -129,6 +131,46 @@ class EstimatedPowerModelTest {
 
         assertTrue(gravel > road)
         assertTrue(drops < road)
+    }
+}
+
+class EstimatedPowerModelAirDensityTest {
+    @Test
+    fun `lower air density reduces estimated power at the same speed`() {
+        val base = PowerModelInput(
+            totalMassKg = 80.0,
+            speedMps = 10.0,
+            accelerationMps2 = 0.0,
+            gradePercent = 0.0,
+            surface = Surface.ROAD,
+            position = RidingPosition.HOODS,
+        )
+        val seaLevel = EstimatedPowerModel.watts(base)
+        val density2000m = EstimatedPowerConfig.airDensityKgM3(2000.0)
+        val altitude = EstimatedPowerModel.watts(base.copy(airDensityKgM3 = density2000m))
+        assertTrue(altitude < seaLevel)
+    }
+}
+
+class EstimatedPowerConfigTest {
+    @Test
+    fun `density at zero altitude equals the sea-level constant`() {
+        assertEquals(EstimatedPowerConfig.AIR_DENSITY_KG_M3, EstimatedPowerConfig.airDensityKgM3(0.0), 1e-6)
+    }
+
+    @Test
+    fun `density decreases as altitude increases`() {
+        val low = EstimatedPowerConfig.airDensityKgM3(500.0)
+        val high = EstimatedPowerConfig.airDensityKgM3(2000.0)
+        assertTrue(low < EstimatedPowerConfig.AIR_DENSITY_KG_M3)
+        assertTrue(high < low)
+    }
+
+    @Test
+    fun `never returns NaN or negative for an unrealistic altitude`() {
+        val result = EstimatedPowerConfig.airDensityKgM3(50_000.0)
+        assertFalse(result.isNaN())
+        assertTrue(result >= 0.0)
     }
 }
 

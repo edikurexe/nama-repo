@@ -32,6 +32,8 @@ import com.ridecomp.feature.training.viewmodel.SegmentEditorEffect
 import com.ridecomp.feature.training.viewmodel.SegmentEditorViewModel
 import com.ridecomp.feature.training.viewmodel.SegmentsUiState
 import com.ridecomp.feature.training.viewmodel.SegmentsViewModel
+import com.ridecomp.ui.component.Badge
+import com.ridecomp.ui.component.BadgeTone
 import com.ridecomp.ui.component.BigButton
 import com.ridecomp.ui.component.BigButtonStyle
 import com.ridecomp.ui.component.CardTone
@@ -112,9 +114,11 @@ private fun SegmentRow(summary: SegmentSummary, formatter: UnitFormatter, hasDiv
             formatter.grade(segment.avgGradePercent),
             summary.effortCount,
         ),
-        value = summary.bestElapsedS?.let { formatter.duration(it.toMs()) },
         hasDivider = hasDivider,
         onClick = onClick,
+        trailing = {
+            summary.bestElapsedS?.let { Badge(text = formatter.duration(it.toMs()), tone = BadgeTone.ACCENT) }
+        },
     )
 }
 

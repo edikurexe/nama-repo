@@ -6,7 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.IconCompat
+import com.ridecomp.core.config.NotificationProgressConfig
 import com.ridecomp.core.engine.recording.LiveRide
+import com.ridecomp.core.engine.recording.NotificationProgress
 import com.ridecomp.core.engine.recording.RideAction
 import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.safety.IncidentState
@@ -48,6 +52,9 @@ internal class RecordingNotification(private val context: Context) {
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openAppIntent())
+            .setStyle(progressStyle(live))
+            // Android 16+ may promote this to a compact "Live Update" (status bar chip, lock screen).
+            .setRequestPromotedOngoing(true)
         val incidentActions = incidentActions(live.incident)
         if (incidentActions.isEmpty()) pauseResumeAction(live.status)?.let(builder::addAction)
         incidentActions.forEach(builder::addAction)
@@ -74,6 +81,25 @@ internal class RecordingNotification(private val context: Context) {
             "${formatter.speed(live.speedMps)} ${formatter.speedUnit}",
             battery,
         ).joinToString(SEPARATOR)
+    }
+
+    /**
+     * Generic ride progress (02-DESIGN §6 does not depend on a planned route or training target): one
+     * brand-colored segment, a bike icon that tracks the current position, and start/end markers. The
+     * tracker icon is used instead of a `Point` for "you are here": a device test (T17.1) found the system
+     * keeps at most two of three added points, which the dedicated tracker-icon API does not suffer from.
+     */
+    private fun progressStyle(live: LiveRide): NotificationCompat.ProgressStyle {
+        val progress = NotificationProgress.segmentProgress(live.movingMs, live.status)
+        val accent = ContextCompat.getColor(context, R.color.notification_progress_accent)
+        val segment = NotificationCompat.ProgressStyle.Segment(NotificationProgressConfig.PROGRESS_MAX).setColor(accent)
+        return NotificationCompat.ProgressStyle()
+            .addProgressSegment(segment)
+            .setProgressTrackerIcon(IconCompat.createWithResource(context, R.drawable.ic_progress_tracker))
+            .setProgressStartIcon(IconCompat.createWithResource(context, R.drawable.ic_progress_start))
+            .setProgressEndIcon(IconCompat.createWithResource(context, R.drawable.ic_progress_end))
+            .setProgress(progress)
+            .setProgressIndeterminate(false)
     }
 
     private fun titleRes(live: LiveRide): Int = when (live.incident) {

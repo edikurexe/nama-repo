@@ -63,11 +63,15 @@ public class RenameActivityUseCase(private val repository: ActivityRepository) {
 public class DeleteActivityUseCase(
     private val repository: ActivityRepository,
     private val recomputeTraining: RecomputeTrainingUseCase,
+    private val generateDailyPlan: GenerateDailyPlanUseCase,
 ) {
     public suspend operator fun invoke(activityId: Long) {
         val startedAtMs = repository.get(activityId)?.startedAtMs
         repository.delete(activityId)
         // The fitness trend changes from the deleted ride's day on (12-FEATURE-SPECS §10.2).
-        startedAtMs?.let { recomputeTraining(it) }
+        startedAtMs?.let {
+            recomputeTraining(it)
+            generateDailyPlan()
+        }
     }
 }

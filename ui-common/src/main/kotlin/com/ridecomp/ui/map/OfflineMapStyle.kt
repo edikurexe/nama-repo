@@ -1,6 +1,7 @@
 package com.ridecomp.ui.map
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import com.ridecomp.ui.theme.RideCompColors
 
@@ -32,7 +33,13 @@ internal object OfflineMapStyle {
      * vector source per imported region file (absolute paths in internal storage). With none of them only the
      * ride layers on the background.
      */
-    fun json(isOnline: Boolean, isCached: Boolean, regionPaths: List<String>, colors: RideCompColors): String {
+    fun json(
+        isOnline: Boolean,
+        isCached: Boolean,
+        regionPaths: List<String>,
+        colors: RideCompColors,
+        isDetail: Boolean = false,
+    ): String {
         val map = colors.map
         val regions = if (isOnline) emptyList() else regionPaths
         val usesOnlineTiles = isOnline || isCached
@@ -45,7 +52,7 @@ internal object OfflineMapStyle {
             regions.forEachIndexed { index, path ->
                 add("\"$SOURCE_PREFIX$index\":{\"type\":\"vector\",\"url\":${quote(PMTILES_SCHEME + path)}}")
             }
-            addAll(geoJsonSources())
+            addAll(geoJsonSources(isDetail))
         }
         // Online tiles draw water on land; offline regions draw land (earth) on water.
         val background = if (usesOnlineTiles) map.land else map.water
@@ -53,7 +60,9 @@ internal object OfflineMapStyle {
             add("{\"id\":\"background\",\"type\":\"background\",\"paint\":{\"background-color\":${hex(background)}}}")
             if (usesOnlineTiles) addAll(onlineLayers(colors))
             regions.indices.forEach { index -> addAll(regionLayers("$SOURCE_PREFIX$index", colors)) }
+            if (isDetail) addAll(extrusionLayers(usesOnlineTiles, regions.indices.toList(), colors))
             addAll(rideLayers(colors))
+            if (isDetail) addAll(detailLayers(colors))
         }
         return "{\"version\":8,\"sources\":{${sources.joinToString(",")}},\"layers\":[${layers.joinToString(",")}]}"
     }
@@ -98,9 +107,66 @@ internal object OfflineMapStyle {
         )
     }
 
-    private fun geoJsonSources(): List<String> = MapSourceIds.ALL.map { id ->
-        "\"$id\":{\"type\":\"geojson\",\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}"
+    private fun geoJsonSources(isDetail: Boolean): List<String> {
+        val ids = if (isDetail) MapSourceIds.ALL + MapSourceIds.DETAIL else MapSourceIds.ALL
+        return ids.map { id ->
+            // line-gradient (the speed line) needs the line's progress, which MapLibre only computes on request.
+            val metrics = if (id == MapSourceIds.ROUTE_SPEED) ",\"lineMetrics\":true" else ""
+            "\"$id\":{\"type\":\"geojson\"$metrics,\"data\":{\"type\":\"FeatureCollection\",\"features\":[]}}"
+        }
     }
+
+    /**
+     * 3D buildings of the detail page (Fase 19, D-177), hidden until the page tilts: the same tiles as the flat
+     * ones (OpenMapTiles `building` with render_height; Protomaps `buildings` with height), no extra source.
+     */
+    private fun extrusionLayers(
+        usesOnlineTiles: Boolean,
+        regionIndexes: List<Int>,
+        colors: RideCompColors,
+    ): List<String> = buildList {
+        if (usesOnlineTiles) {
+            add(
+                extrusion(
+                    "${ONLINE_SOURCE}_buildings_3d",
+                    ONLINE_SOURCE,
+                    "building",
+                    "render_height",
+                    extrusionColor(colors),
+                ),
+            )
+        }
+        regionIndexes.forEach { i ->
+            val source = "$SOURCE_PREFIX$i"
+            add(extrusion("${source}_buildings_3d", source, "buildings", "height", extrusionColor(colors)))
+        }
+    }
+
+    /** Roofs a step lighter than the flat buildings (flat color, no shading cost): readable on both themes. */
+    private fun extrusionColor(colors: RideCompColors): Color =
+        lerp(colors.map.building, colors.textPrimary, EXTRUSION_LIGHTEN)
+
+    private fun extrusion(id: String, source: String, layer: String, heightKey: String, color: Color) =
+        "{\"id\":\"$id\",\"type\":\"fill-extrusion\",\"source\":\"$source\",\"source-layer\":\"$layer\"," +
+            "\"minzoom\":$ONLINE_BUILDINGS_MIN_ZOOM,\"layout\":{\"visibility\":\"none\"}," +
+            "\"paint\":{\"fill-extrusion-color\":${hex(color)}," +
+            "\"fill-extrusion-height\":[\"coalesce\",[\"get\",\"$heightKey\"],$DEFAULT_BUILDING_HEIGHT_M]," +
+            "\"fill-extrusion-base\":[\"coalesce\",[\"get\",\"render_min_height\"],0]," +
+            "\"fill-extrusion-opacity\":$EXTRUSION_OPACITY}}"
+
+    /** Speed line, its placeholder gradient (replaced at runtime) and the start/finish markers. */
+    private fun detailLayers(colors: RideCompColors): List<String> = listOf(
+        "{\"id\":\"${MapLayerIds.ROUTE_SPEED}\",\"type\":\"line\",\"source\":\"${MapSourceIds.ROUTE_SPEED}\"," +
+            "\"layout\":{\"line-cap\":\"round\",\"line-join\":\"round\",\"visibility\":\"none\"}," +
+            "\"paint\":{\"line-width\":$ROUTE_WIDTH," +
+            "\"line-gradient\":[\"interpolate\",[\"linear\"],[\"line-progress\"]," +
+            "0,${hex(colors.accent)},1,${hex(colors.accent)}]}}",
+        "{\"id\":\"endpoint_halo\",\"type\":\"circle\",\"source\":\"${MapSourceIds.ENDPOINTS}\"," +
+            "\"paint\":{\"circle-radius\":$ENDPOINT_HALO_RADIUS,\"circle-color\":${hex(colors.textPrimary)}}}",
+        "{\"id\":\"endpoint\",\"type\":\"circle\",\"source\":\"${MapSourceIds.ENDPOINTS}\"," +
+            "\"paint\":{\"circle-radius\":$ENDPOINT_RADIUS,\"circle-color\":[\"match\",[\"get\",\"kind\"]," +
+            "\"${MapSourceIds.KIND_START}\",${hex(colors.ok)},${hex(colors.danger)}]}}",
+    )
 
     private fun rideLayers(colors: RideCompColors): List<String> = listOf(
         "{\"id\":\"route\",\"type\":\"line\",\"source\":\"${MapSourceIds.ROUTE}\"," +
@@ -155,6 +221,11 @@ internal object OfflineMapStyle {
     private const val MAJOR_ROAD_WIDTH = 4f
     private const val POSITION_RADIUS = 8f
     private const val POSITION_STROKE = 3f
+    private const val ENDPOINT_HALO_RADIUS = 12f
+    private const val ENDPOINT_RADIUS = 8f
+    private const val DEFAULT_BUILDING_HEIGHT_M = 8
+    private const val EXTRUSION_OPACITY = 0.9f
+    private const val EXTRUSION_LIGHTEN = 0.22f
 }
 
 /** GeoJSON sources the map composable updates while riding. */
@@ -169,10 +240,25 @@ internal object MapSourceIds {
     /** A place to go back to, e.g. the ride start (T7.2). */
     const val MARKER = "marker"
     val ALL = listOf(ROUTE, ROUTE_GAPS, RIDDEN, POSITION, MARKER)
+
+    /** Detail page only (Fase 19): the route colored by speed (needs lineMetrics) and its start/finish points. */
+    const val ROUTE_SPEED = "route_speed"
+    const val ENDPOINTS = "endpoints"
+    const val KIND_START = "start"
+    const val KIND_FINISH = "finish"
+    val DETAIL = listOf(ROUTE_SPEED, ENDPOINTS)
 }
 
 /** The online map (D-90). */
 object MapConfig {
     /** OpenFreeMap TileJSON (OpenMapTiles schema, no key; the dated tile path comes from it). */
     const val ONLINE_TILES_URL = "https://tiles.openfreemap.org/planet"
+}
+
+/** Style layer ids the detail page switches at runtime (Fase 19). */
+internal object MapLayerIds {
+    const val ROUTE = "route"
+    const val ROUTE_SPEED = "route_speed"
+    const val BUILDINGS_FLAT_SUFFIX = "_buildings"
+    const val BUILDINGS_3D_SUFFIX = "_buildings_3d"
 }

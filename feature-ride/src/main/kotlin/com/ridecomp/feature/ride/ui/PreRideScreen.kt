@@ -84,6 +84,8 @@ fun PreRideRoute(
     onManageBikes: () -> Unit = {},
     /** Profile skipped in onboarding: "Isi sekarang" opens it (T10.12). */
     onOpenProfile: () -> Unit = {},
+    /** Sensor is no longer a bottom-bar tab (T16.5): reachable here too, before the ride starts. */
+    onOpenSensors: () -> Unit = {},
     viewModel: PreRideViewModel = koinViewModel(key = routeId?.toString()) { parametersOf(routeId) },
 ) {
     val gps by viewModel.gpsStatus.collectAsStateWithLifecycle()
@@ -102,6 +104,7 @@ fun PreRideRoute(
         onManageBikes = onManageBikes,
         modifier = modifier,
         onOpenProfile = onOpenProfile,
+        onOpenSensors = onOpenSensors,
     )
 }
 
@@ -115,6 +118,7 @@ fun PreRideScreen(
     onChooseRoute: () -> Unit = {},
     onManageBikes: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    onOpenSensors: () -> Unit = {},
 ) {
     var isProfileHintClosed by rememberSaveable { mutableStateOf(false) }
     // While GPS searches, the waiting state is shown first (#29); "Pilihan ride" opens the check list.
@@ -140,7 +144,7 @@ fun PreRideScreen(
             if (gps is GpsStatus.Searching && !isChecklistShown) {
                 GpsWaiting(gps, onShowOptions = { isChecklistShown = true })
             } else {
-                Checklist(gps, state, onEvent, onChooseRoute, onManageBikes)
+                Checklist(gps, state, onEvent, onChooseRoute, onManageBikes, onOpenSensors)
             }
         }
         Box(
@@ -217,6 +221,7 @@ private fun Checklist(
     onEvent: (PreRideUiEvent) -> Unit,
     onChooseRoute: () -> Unit,
     onManageBikes: () -> Unit,
+    onOpenSensors: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
         ListCard {
@@ -224,6 +229,7 @@ private fun Checklist(
             SensorKind.entries.forEach { kind -> CheckRow(sensorCheck(state.sensors, kind)) }
             state.battery?.let { CheckRow(batteryCheck(it), hasDivider = false) }
         }
+        LinkText(stringResource(R.string.pre_ride_manage_sensors), onClick = onOpenSensors)
         BikePicker(state, onEvent, onManageBikes)
         state.session?.let { session ->
             SwitchRow(

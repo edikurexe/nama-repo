@@ -1,5 +1,6 @@
 package com.ridecomp.core.repository
 
+import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.engine.training.DailyTraining
 import com.ridecomp.core.engine.training.LoadMethod
 import com.ridecomp.core.engine.training.RideLoad
@@ -40,4 +41,12 @@ public interface TrainingRepository {
 
     /** Saved rides started at or after [sinceMs] (zone time of the week). */
     public suspend fun rideIdsSince(sinceMs: Long): List<Long>
+}
+
+/** The recommended training day per activity profile (`daily_plans`, T16.1/T16.3). */
+public interface DailyPlanRepository {
+    public suspend fun get(activityProfileId: Long, date: LocalDate): DailyPlan?
+
+    /** Replaces any existing plan for [DailyPlan.activityProfileId]/[DailyPlan.date]. */
+    public suspend fun save(plan: DailyPlan)
 }

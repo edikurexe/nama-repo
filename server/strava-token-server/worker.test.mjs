@@ -5,6 +5,7 @@ import worker from "./worker.js";
 
 const env = { STRAVA_CLIENT_ID: "12345", STRAVA_CLIENT_SECRET: "secret" };
 const calls = [];
+const MAX_BODY_BYTES_TEST = 2048;
 
 function stravaReplies(status, body) {
   globalThis.fetch = async (url, init) => {
@@ -61,6 +62,51 @@ test("Strava refusals, limits and outages map to what the app understands", asyn
   assert.equal((await worker.fetch(post("/token", { code: "x" }), env)).status, 502);
   globalThis.fetch = async () => { throw new Error("down"); };
   assert.equal((await worker.fetch(post("/token", { code: "x" }), env)).status, 502);
+});
+
+test("webhook GET verifies the subscription challenge", async () => {
+  const webhookEnv = { ...env, STRAVA_WEBHOOK_VERIFY_TOKEN: "verify-me" };
+  const ok = new Request(
+    "https://token.example/webhook?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=xyz",
+  );
+  const res = await worker.fetch(ok, webhookEnv);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { "hub.challenge": "xyz" });
+
+  const wrongToken = new Request(
+    "https://token.example/webhook?hub.mode=subscribe&hub.verify_token=nope&hub.challenge=xyz",
+  );
+  assert.equal((await worker.fetch(wrongToken, webhookEnv)).status, 403);
+
+  const noSecretConfigured = new Request(
+    "https://token.example/webhook?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=xyz",
+  );
+  assert.equal((await worker.fetch(noSecretConfigured, env)).status, 403);
+});
+
+test("webhook POST always replies 200 and never calls Strava", async () => {
+  calls.length = 0;
+  const event = new Request("https://token.example/webhook", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ object_type: "activity", aspect_type: "create", owner_id: 1 }),
+  });
+  const res = await worker.fetch(event, env);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), {});
+  assert.equal(calls.length, 0);
+
+  const oversized = new Request("https://token.example/webhook", {
+    method: "POST",
+    headers: { "content-type": "application/json", "content-length": String(MAX_BODY_BYTES_TEST + 1) },
+    body: "x".repeat(MAX_BODY_BYTES_TEST + 1),
+  });
+  assert.equal((await worker.fetch(oversized, env)).status, 200);
+});
+
+test("webhook rejects other methods", async () => {
+  const bad = new Request("https://token.example/webhook", { method: "DELETE" });
+  assert.equal((await worker.fetch(bad, env)).status, 405);
 });
 
 test("bad requests never reach Strava", async () => {

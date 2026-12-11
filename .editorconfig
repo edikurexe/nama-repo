@@ -1,4 +1,4 @@
-# Konfigurasi format untuk ktlint & IDE. Lihat docs/rules/08-CODING-RULES.md (KT-01).
+# Konfigurasi format untuk ktlint & IDE. Lihat docs/core/08-CODING-RULES.md (KT-01).
 root = true
 
 [*]

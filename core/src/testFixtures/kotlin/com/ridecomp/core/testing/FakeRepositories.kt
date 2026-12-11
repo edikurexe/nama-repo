@@ -1,5 +1,6 @@
 package com.ridecomp.core.testing
 
+import com.ridecomp.core.engine.training.DailyPlan
 import com.ridecomp.core.model.ActivePlanState
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityProfile
@@ -20,25 +21,34 @@ import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RideTotals
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.SpoofDevices
+import com.ridecomp.core.model.TrainingGoal
+import com.ridecomp.core.model.TrainingReminderSettings
 import com.ridecomp.core.repository.ActivityAnalysisRepository
+import com.ridecomp.core.repository.ActivityDayRepository
 import com.ridecomp.core.repository.ActivityProfileRepository
 import com.ridecomp.core.repository.ActivityRepository
 import com.ridecomp.core.repository.BikeComponentRepository
 import com.ridecomp.core.repository.BikeRepository
+import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.PendingAnalysis
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.SettingsRepository
+import com.ridecomp.core.repository.TrainingGoalRepository
 import com.ridecomp.core.repository.TrainingPlanRepository
 import com.ridecomp.core.source.IdGenerator
 import com.ridecomp.core.source.RideNameProvider
+import com.ridecomp.core.source.TrainingReminderScheduler
+import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /** In-memory [ActivityRepository]. Set [isFailing] to simulate a broken database (STB-08). */
-public class FakeActivityRepository : ActivityRepository {
+public class FakeActivityRepository :
+    ActivityRepository,
+    ActivityDayRepository {
     public var isFailing: Boolean = false
     private val activities = MutableStateFlow<Map<Long, Activity>>(emptyMap())
     public val samples: MutableMap<Long, MutableList<RideSample>> = mutableMapOf()
@@ -158,6 +168,14 @@ public class FakeActivityRepository : ActivityRepository {
         PeriodTotals(rides.size, rides.sumOf { it.totals.distanceM }, rides.sumOf { it.totals.ascentM })
     }
 
+    override suspend fun finishedOnDate(profileId: Long, dayStartMs: Long, dayEndMs: Long): List<Activity> =
+        activities.value.values.filter {
+            it.status == ActivityStatus.FINISHED &&
+                it.profileId == profileId &&
+                it.startedAtMs >= dayStartMs &&
+                it.startedAtMs < dayEndMs
+        }
+
     override suspend fun getLaps(activityId: Long): List<Lap> = laps[activityId].orEmpty().toList()
 
     override suspend fun getEvents(activityId: Long): List<RideEvent> = events[activityId].orEmpty().toList()
@@ -270,6 +288,33 @@ public class FakeSettingsRepository(initial: RideSettings = RideSettings()) : Se
 
     override suspend fun markElevationDemCorrected(activityId: Long) {
         demCorrectedActivityIds += activityId
+    }
+
+    public val trainingReminder: MutableStateFlow<TrainingReminderSettings> =
+        MutableStateFlow(TrainingReminderSettings())
+
+    override fun observeTrainingReminder(): Flow<TrainingReminderSettings> = trainingReminder
+
+    override suspend fun getTrainingReminder(): TrainingReminderSettings = trainingReminder.value
+
+    override suspend fun saveTrainingReminder(settings: TrainingReminderSettings) {
+        trainingReminder.value = settings
+    }
+}
+
+/** Records the last schedule/cancel call, for assertions. */
+public class FakeTrainingReminderScheduler : TrainingReminderScheduler {
+    public var scheduledAt: Pair<Int, Int>? = null
+    public var isCancelled: Boolean = false
+
+    override fun schedule(hour: Int, minute: Int) {
+        scheduledAt = hour to minute
+        isCancelled = false
+    }
+
+    override fun cancel() {
+        scheduledAt = null
+        isCancelled = true
     }
 }
 
@@ -400,5 +445,30 @@ public class FakeTrainingPlanRepository : TrainingPlanRepository {
 
     override suspend fun setRideTarget(session: PlanSession?) {
         rideTarget = session
+    }
+}
+
+/** In-memory [TrainingGoalRepository]; one goal per `activityProfileId`. */
+public class FakeTrainingGoalRepository : TrainingGoalRepository {
+    private val goals = MutableStateFlow<Map<Long, TrainingGoal>>(emptyMap())
+
+    override suspend fun get(activityProfileId: Long): TrainingGoal? = goals.value[activityProfileId]
+
+    override fun observe(activityProfileId: Long): Flow<TrainingGoal?> = goals.map { it[activityProfileId] }
+
+    override suspend fun set(goal: TrainingGoal) {
+        goals.value = goals.value + (goal.activityProfileId to goal)
+    }
+}
+
+/** In-memory [DailyPlanRepository]; keyed by profile id + date. */
+public class FakeDailyPlanRepository : DailyPlanRepository {
+    public val plans: MutableStateFlow<Map<Pair<Long, LocalDate>, DailyPlan>> = MutableStateFlow(emptyMap())
+
+    override suspend fun get(activityProfileId: Long, date: LocalDate): DailyPlan? =
+        plans.value[activityProfileId to date]
+
+    override suspend fun save(plan: DailyPlan) {
+        plans.value = plans.value + ((plan.activityProfileId to plan.date) to plan)
     }
 }

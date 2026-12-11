@@ -214,7 +214,7 @@ private fun attributionRes(isOnline: Boolean, isCached: Boolean, hasRegions: Boo
 }
 
 /** Forwards the screen lifecycle to the MapView (09 §1). */
-private fun MapView.lifecycleObserver() = LifecycleEventObserver { _, event ->
+internal fun MapView.lifecycleObserver() = LifecycleEventObserver { _, event ->
     when (event) {
         Lifecycle.Event.ON_START -> onStart()
         Lifecycle.Event.ON_RESUME -> onResume()
@@ -225,7 +225,7 @@ private fun MapView.lifecycleObserver() = LifecycleEventObserver { _, event ->
 }
 
 /** Brings the MapView down from [state] and destroys it (leaving the composition). */
-private fun MapView.release(state: Lifecycle.State) {
+internal fun MapView.release(state: Lifecycle.State) {
     if (state.isAtLeast(Lifecycle.State.RESUMED)) onPause()
     if (state.isAtLeast(Lifecycle.State.STARTED)) onStop()
     onDestroy()
@@ -259,11 +259,11 @@ private fun MapLibreMap.configureForRide(onUserMoved: () -> Unit) {
     }
 }
 
-private fun Style.geoJson(id: String): GeoJsonSource? = getSource(id) as? GeoJsonSource
+internal fun Style.geoJson(id: String): GeoJsonSource? = getSource(id) as? GeoJsonSource
 
-private fun MapPoint.toPoint(): Point = Point.fromLngLat(lonDeg, latDeg)
+internal fun MapPoint.toPoint(): Point = Point.fromLngLat(lonDeg, latDeg)
 
-private fun MapPoint.toLatLng(): LatLng = LatLng(latDeg, lonDeg)
+internal fun MapPoint.toLatLng(): LatLng = LatLng(latDeg, lonDeg)
 
 private fun MapPoint?.toPointCollection(): FeatureCollection =
     this?.let { FeatureCollection.fromFeature(Feature.fromGeometry(it.toPoint())) }
@@ -275,12 +275,12 @@ private fun List<MapPoint>.toLine(): FeatureCollection = if (size < 2) {
     FeatureCollection.fromFeature(Feature.fromGeometry(LineString.fromLngLats(map { it.toPoint() })))
 }
 
-private fun List<List<MapPoint>>.toLines(): FeatureCollection = FeatureCollection.fromFeatures(
+internal fun List<List<MapPoint>>.toLines(): FeatureCollection = FeatureCollection.fromFeatures(
     filter { it.size >= 2 }.map { part -> Feature.fromGeometry(LineString.fromLngLats(part.map { it.toPoint() })) },
 )
 
 /** Runs [action] now when the view has a size, else once after its first layout. */
-private fun View.afterLayout(action: () -> Unit) {
+internal fun View.afterLayout(action: () -> Unit) {
     if (width > 0 && height > 0) {
         action()
         return

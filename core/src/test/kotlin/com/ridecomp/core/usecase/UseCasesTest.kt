@@ -12,12 +12,15 @@ import com.ridecomp.core.model.RiderLevel
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.repository.RideEffort
+import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeBestEffortRepository
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeDailyPlanRepository
 import com.ridecomp.core.testing.FakeGuideRepository
 import com.ridecomp.core.testing.FakeProfileRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
+import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import com.ridecomp.core.util.Outcome
@@ -106,13 +109,21 @@ class ActivityUseCasesTest {
     @Test
     fun `delete removes the ride`() = runTest {
         val id = repository.create(NewActivity("u", "Ride", 0))
+        val clock = FakeClock()
+        val calendar = TrainingCalendar(clock)
+        val dispatchers = TestDispatcherProvider(StandardTestDispatcher(testScheduler))
+        val training = FakeTrainingRepository(repository)
 
         DeleteActivityUseCase(
             repository,
-            RecomputeTrainingUseCase(
-                FakeTrainingRepository(repository),
-                TrainingCalendar(FakeClock()),
-                TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+            RecomputeTrainingUseCase(training, calendar, dispatchers),
+            GenerateDailyPlanUseCase(
+                FakeActivityProfileRepository(),
+                FakeTrainingGoalRepository(),
+                training,
+                FakeDailyPlanRepository(),
+                calendar,
+                dispatchers,
             ),
         )(id)
 

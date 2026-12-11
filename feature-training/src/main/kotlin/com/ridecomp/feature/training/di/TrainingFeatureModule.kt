@@ -15,6 +15,7 @@ import com.ridecomp.feature.training.viewmodel.SegmentsViewModel
 import com.ridecomp.feature.training.viewmodel.ShareCardUseCases
 import com.ridecomp.feature.training.viewmodel.ShareCardViewModel
 import com.ridecomp.feature.training.viewmodel.SharePhotoLoader
+import com.ridecomp.feature.training.viewmodel.TrainingCoachUseCases
 import com.ridecomp.feature.training.viewmodel.TrainingViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
@@ -26,7 +27,8 @@ val trainingFeatureModule = module {
     viewModel { params -> NewRecordsViewModel(params.get(), get(), get()) }
     viewModel { params -> RideResultsViewModel(params.get(), get(), get()) }
     viewModel { SegmentsViewModel(get(), get()) }
-    viewModel { TrainingViewModel(get(), get(), get(), get(), get()) }
+    factory { TrainingCoachUseCases(get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { TrainingViewModel(get(), get(), get(), get(), get(), get()) }
     viewModel { PlansViewModel(get(), get()) }
     factory { PlanDetailUseCases(get(), get(), get(), get(), get()) }
     viewModel { params -> PlanDetailViewModel(params.get(), get()) }

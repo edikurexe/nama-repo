@@ -1,19 +1,7 @@
 package com.ridecomp.feature.settings.ui
 
-import android.annotation.SuppressLint
-import android.webkit.CookieManager
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.remember
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import com.ridecomp.core.config.StravaConfig
-import com.ridecomp.core.usecase.StartStravaAuthUseCase
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -23,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -35,11 +24,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,6 +48,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ridecomp.core.model.SpoofDeviceInfo
@@ -100,11 +94,15 @@ fun StravaRoute(
     viewModel: StravaViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var showWebLogin by remember { mutableStateOf(false) }
-
+    val context = LocalContext.current
     ObserveEffects(viewModel.effects) { effect ->
         when (effect) {
-            is StravaEffect.OpenUrl -> showWebLogin = true
+            is StravaEffect.OpenUrl -> try {
+                // External app or browser, never a WebView (SEC-AUTH-01).
+                context.startActivity(Intent(Intent.ACTION_VIEW, effect.url.toUri()))
+            } catch (_: ActivityNotFoundException) {
+                viewModel.onEvent(StravaUiEvent.OpenFailed)
+            }
         }
     }
     LaunchedEffect(redirect) {
@@ -113,115 +111,12 @@ fun StravaRoute(
             onRedirectHandled()
         }
     }
-    if (showWebLogin) {
-        StravaWebLoginDialog(
-            onDismiss = { showWebLogin = false },
-            onCookieCaptured = { cookie ->
-                showWebLogin = false
-                viewModel.onEvent(
-                    StravaUiEvent.Redirect(
-                        StravaAuthRedirect(
-                            code = cookie,
-                            state = StartStravaAuthUseCase.WEB_SESSION_STATE,
-                            scope = StravaConfig.SCOPE,
-                            error = null,
-                        ),
-                    ),
-                )
-            },
-        )
-    }
     StravaScreen(
         state = state,
         onEvent = viewModel::onEvent,
         onBack = onBack,
         modifier = modifier,
     )
-}
-
-@SuppressLint("SetJavaScriptEnabled")
-@Composable
-private fun StravaWebLoginDialog(
-    onDismiss: () -> Unit,
-    onCookieCaptured: (String) -> Unit,
-) {
-    var isLoading by remember { mutableStateOf(true) }
-    var captured by remember { mutableStateOf(false) }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = RideCompDimens.screenPaddingHorizontal,
-                            vertical = RideCompDimens.spacingSm,
-                        ),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Login Strava WebSession",
-                        style = RideCompTheme.typography.title,
-                        color = RideCompTheme.colors.textPrimary,
-                    )
-                    Row {
-                        TextButton(
-                            onClick = {
-                                val cookies = CookieManager.getInstance().getCookie("https://www.strava.com")
-                                if (!cookies.isNullOrBlank() && cookies.contains("_strava4_session")) {
-                                    captured = true
-                                    CookieManager.getInstance().flush()
-                                    onCookieCaptured(cookies)
-                                }
-                            },
-                        ) {
-                            Text("Simpan Sesi")
-                        }
-                        TextButton(onClick = onDismiss) {
-                            Text("Tutup")
-                        }
-                    }
-                }
-                if (isLoading) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = { context ->
-                        WebView(context).apply {
-                            val cookieManager = CookieManager.getInstance()
-                            cookieManager.setAcceptCookie(true)
-                            cookieManager.setAcceptThirdPartyCookies(this, true)
-                            settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = true
-                            settings.userAgentString =
-                                "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36"
-                            webViewClient = object : WebViewClient() {
-                                override fun onPageFinished(view: WebView?, url: String?) {
-                                    isLoading = false
-                                    if (captured || url == null) return
-                                    if (url.contains("strava.com/dashboard") || url.contains("strava.com/athlete")) {
-                                        val cookies = cookieManager.getCookie("https://www.strava.com")
-                                        if (!cookies.isNullOrBlank() && cookies.contains("_strava4_session")) {
-                                            captured = true
-                                            cookieManager.flush()
-                                            onCookieCaptured(cookies)
-                                        }
-                                    }
-                                }
-                            }
-                            loadUrl("https://www.strava.com/login")
-                        }
-                    },
-                )
-            }
-        }
-    }
 }
 
 @Composable

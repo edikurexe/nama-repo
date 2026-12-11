@@ -5,8 +5,11 @@ import com.ridecomp.core.engine.training.RideLoad
 import com.ridecomp.core.model.Activity
 import com.ridecomp.core.model.ActivityStatus
 import com.ridecomp.core.model.RideTotals
+import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeDailyPlanRepository
+import com.ridecomp.core.testing.FakeTrainingGoalRepository
 import com.ridecomp.core.testing.FakeTrainingRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
 import java.time.LocalDate
@@ -27,7 +30,16 @@ class TrainingUseCasesTest {
     private val clock =
         FakeClock(nowMs = LocalDate.of(2026, 11, 10).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
     private val calendar = TrainingCalendar(clock) { ZoneOffset.UTC }
-    private val recompute = RecomputeTrainingUseCase(training, calendar, TestDispatcherProvider(dispatcher))
+    private val dispatchers = TestDispatcherProvider(dispatcher)
+    private val recompute = RecomputeTrainingUseCase(training, calendar, dispatchers)
+    private val generateDailyPlan = GenerateDailyPlanUseCase(
+        FakeActivityProfileRepository(),
+        FakeTrainingGoalRepository(),
+        training,
+        FakeDailyPlanRepository(),
+        calendar,
+        dispatchers,
+    )
 
     private suspend fun ride(id: Long, day: Int, load: Double) {
         val startedAtMs = LocalDate.of(2026, 11, day).atTime(7, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
@@ -48,7 +60,7 @@ class TrainingUseCasesTest {
         assertEquals(120.0, days.single { it.date == LocalDate.of(2026, 11, 5) }.load)
         val withBoth = days.last().ctl
 
-        DeleteActivityUseCase(activities, recompute)(2)
+        DeleteActivityUseCase(activities, recompute, generateDailyPlan)(2)
 
         val after = training.observeDays(LocalDate.of(2026, 11, 1)).first()
         assertEquals(0.0, after.single { it.date == LocalDate.of(2026, 11, 5) }.load)
@@ -75,7 +87,7 @@ class TrainingUseCasesTest {
     fun `deleting the only ride clears its trend`() = runTest(dispatcher) {
         ride(id = 1, day = 9, load = 50.0)
 
-        DeleteActivityUseCase(activities, recompute)(1)
+        DeleteActivityUseCase(activities, recompute, generateDailyPlan)(1)
 
         assertEquals(emptyList(), training.observeDays(LocalDate.of(2026, 11, 1)).first())
     }

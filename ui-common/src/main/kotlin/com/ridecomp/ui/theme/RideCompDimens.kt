@@ -43,6 +43,10 @@ object RideCompDimens {
     val lapButtonWidth = 120.dp
     val chipHeight = 48.dp
 
+    // Fase 18 redesign: neutral placeholder for a card's mini track sketch / map thumbnail,
+    // used until the data (polyline) is wired in — see T18.1 PLAN.md §4.1.
+    val cardTrackPlaceholderHeight = 64.dp
+
     // Corners
     val cornerRadius = 8.dp
     val cornerRadiusSmall = 12.dp
@@ -61,6 +65,7 @@ object RideCompDimens {
     val pageDotSize = 6.dp
     val pageDotActiveWidth = 20.dp
     val rideBottomBarHeight = 64.dp
+
     val dividerThickness = 1.dp
     val dividerThicknessLight = 2.dp
     val iconSize = 24.dp

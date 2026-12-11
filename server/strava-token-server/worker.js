@@ -22,7 +22,9 @@ const ROUTES = {
 
 export default {
   async fetch(request, env) {
-    const route = ROUTES[new URL(request.url).pathname];
+    const url = new URL(request.url);
+    if (url.pathname === "/webhook") return webhook(request, url, env);
+    const route = ROUTES[url.pathname];
     if (!route) return reply(404, { error: "not_found" });
     if (request.method !== "POST") return reply(405, { error: "method" });
     if (!env.STRAVA_CLIENT_ID || !env.STRAVA_CLIENT_SECRET) return reply(500, { error: "not_configured" });
@@ -36,6 +38,37 @@ export default {
     }
   },
 };
+
+// Strava's push subscription: GET verifies ownership of the endpoint, POST delivers an event.
+// Neither path stores or logs anything (same stateless principle as /token, /refresh, /revoke, D-82).
+// POST always answers 200 so Strava does not retry; there is no athlete_id -> device mapping to act on.
+async function webhook(request, url, env) {
+  if (request.method === "GET") return webhookChallenge(url, env);
+  if (request.method === "POST") return webhookEvent(request);
+  return reply(405, { error: "method" });
+}
+
+function webhookChallenge(url, env) {
+  const challenge = url.searchParams.get("hub.challenge");
+  const verified =
+    url.searchParams.get("hub.mode") === "subscribe" &&
+    !!env.STRAVA_WEBHOOK_VERIFY_TOKEN &&
+    url.searchParams.get("hub.verify_token") === env.STRAVA_WEBHOOK_VERIFY_TOKEN &&
+    !!challenge;
+  return verified ? reply(200, { "hub.challenge": challenge }) : reply(403, { error: "forbidden" });
+}
+
+async function webhookEvent(request) {
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length <= MAX_BODY_BYTES) {
+    try {
+      await request.text();
+    } catch {
+      // Strava still gets its 200; a dropped body changes nothing since nothing is stored.
+    }
+  }
+  return reply(200, {});
+}
 
 async function readForm(request) {
   if (!(request.headers.get("content-type") || "").startsWith(FORM_TYPE)) return null;

@@ -7,9 +7,10 @@ import com.ridecomp.core.config.StravaConfig
  * that keeps the secret. Empty values (a build without them) make Strava unavailable.
  */
 public data class StravaSetup(val clientId: String, val tokenServerUrl: String) {
-    // WebSession tidak membutuhkan Client ID maupun Token Server
     public val isAvailable: Boolean
-        get() = true
+        get() = StravaConfig.CLIENT_ID_PATTERN.matches(clientId) &&
+            tokenServerUrl.startsWith(StravaConfig.HTTPS_PREFIX) &&
+            tokenServerUrl.length > StravaConfig.HTTPS_PREFIX.length
 }
 
 /** OAuth tokens; never logged or shown (SEC-AUTH-06). */

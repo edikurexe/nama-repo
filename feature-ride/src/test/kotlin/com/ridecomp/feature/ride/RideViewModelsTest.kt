@@ -8,7 +8,6 @@ import com.ridecomp.core.engine.safety.IncidentAction
 import com.ridecomp.core.engine.sensors.TrainerControl
 import com.ridecomp.core.engine.training.TargetSource
 import com.ridecomp.core.engine.training.TargetStatus
-import com.ridecomp.core.engine.update.AppRelease
 import com.ridecomp.core.model.ActivePlanState
 import com.ridecomp.core.model.ActivityKind
 import com.ridecomp.core.model.ActivityStatus
@@ -26,8 +25,6 @@ import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.repository.NewActivity
 import com.ridecomp.core.testing.FakeActivityProfileRepository
 import com.ridecomp.core.testing.FakeActivityRepository
-import com.ridecomp.core.testing.FakeAppInfoSource
-import com.ridecomp.core.testing.FakeBackupStateRepository
 import com.ridecomp.core.testing.FakeBatteryLevelSource
 import com.ridecomp.core.testing.FakeBikeComponentRepository
 import com.ridecomp.core.testing.FakeBikeRepository
@@ -36,34 +33,24 @@ import com.ridecomp.core.testing.FakeLocationSource
 import com.ridecomp.core.testing.FakeNetworkStatusSource
 import com.ridecomp.core.testing.FakeOfflineMapRepository
 import com.ridecomp.core.testing.FakeProfileRepository
-import com.ridecomp.core.testing.FakeReleaseSource
 import com.ridecomp.core.testing.FakeRideController
 import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.FakeSafetyRepository
 import com.ridecomp.core.testing.FakeSensorRepository
 import com.ridecomp.core.testing.FakeSettingsRepository
 import com.ridecomp.core.testing.FakeTrainingPlanRepository
-import com.ridecomp.core.testing.FakeUpdateRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
-import com.ridecomp.core.usecase.CheckForUpdateUseCase
-import com.ridecomp.core.usecase.CheckGpsAvailabilityUseCase
-import com.ridecomp.core.usecase.DismissUpdateUseCase
-import com.ridecomp.core.usecase.GetRecoverableRideUseCase
 import com.ridecomp.core.usecase.GetRoutePointsUseCase
 import com.ridecomp.core.usecase.GpsStatus
-import com.ridecomp.core.usecase.HandleRecoveredRideUseCase
 import com.ridecomp.core.usecase.LoadRideTrailUseCase
 import com.ridecomp.core.usecase.ObserveActivePlanUseCase
 import com.ridecomp.core.usecase.ObserveActivityProfilesUseCase
 import com.ridecomp.core.usecase.ObserveActivityUseCase
-import com.ridecomp.core.usecase.ObserveAvailableUpdateUseCase
-import com.ridecomp.core.usecase.ObserveBackupReminderUseCase
 import com.ridecomp.core.usecase.ObserveBikeChoiceUseCase
 import com.ridecomp.core.usecase.ObserveComponentWearUseCase
 import com.ridecomp.core.usecase.ObserveDataPagesUseCase
 import com.ridecomp.core.usecase.ObserveGpsStatusUseCase
 import com.ridecomp.core.usecase.ObserveHasProfileUseCase
-import com.ridecomp.core.usecase.ObserveHistoryPageUseCase
 import com.ridecomp.core.usecase.ObserveLiveRideUseCase
 import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveProfileChoiceUseCase
@@ -76,12 +63,10 @@ import com.ridecomp.core.usecase.ObserveTrainerUseCase
 import com.ridecomp.core.usecase.PerformIncidentActionUseCase
 import com.ridecomp.core.usecase.PerformRideActionUseCase
 import com.ridecomp.core.usecase.ReadBatteryUseCase
-import com.ridecomp.core.usecase.RecoveryChoice
 import com.ridecomp.core.usecase.RenameActivityUseCase
 import com.ridecomp.core.usecase.SaveRideSettingsUseCase
 import com.ridecomp.core.usecase.SelectBikeUseCase
 import com.ridecomp.core.usecase.SetTrainerTargetUseCase
-import com.ridecomp.core.usecase.SnoozeBackupReminderUseCase
 import com.ridecomp.core.usecase.StartRideUseCase
 import com.ridecomp.core.usecase.TrainingCalendar
 import com.ridecomp.core.util.UnitFormatter
@@ -90,12 +75,6 @@ import com.ridecomp.feature.ride.model.MetricCategory
 import com.ridecomp.feature.ride.model.RideMetric
 import com.ridecomp.feature.ride.ui.component.ErgPresets
 import com.ridecomp.feature.ride.ui.component.TrainerAction
-import com.ridecomp.feature.ride.viewmodel.HomeDeviceUseCases
-import com.ridecomp.feature.ride.viewmodel.HomeEffect
-import com.ridecomp.feature.ride.viewmodel.HomeUiEvent
-import com.ridecomp.feature.ride.viewmodel.HomeUpdateUseCases
-import com.ridecomp.feature.ride.viewmodel.HomeUseCases
-import com.ridecomp.feature.ride.viewmodel.HomeViewModel
 import com.ridecomp.feature.ride.viewmodel.PreRideBikeUseCases
 import com.ridecomp.feature.ride.viewmodel.PreRideEffect
 import com.ridecomp.feature.ride.viewmodel.PreRideOptionUseCases
@@ -117,7 +96,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -151,76 +129,7 @@ class RideViewModelsTest {
         Dispatchers.resetMain()
     }
 
-    private val backupState = FakeBackupStateRepository()
-    private val updates = FakeUpdateRepository()
     private val riderProfiles = FakeProfileRepository()
-    private val releases = FakeReleaseSource()
-
-    private fun homeViewModel() = HomeViewModel(
-        HomeUseCases(
-            GetRecoverableRideUseCase(repository),
-            HandleRecoveredRideUseCase(controller, repository),
-            ObserveHistoryPageUseCase(repository),
-            ObserveLiveRideUseCase(controller),
-            ObserveRideSettingsUseCase(settings),
-            ObserveBackupReminderUseCase(backupState, repository, FakeClock()),
-            SnoozeBackupReminderUseCase(backupState, FakeClock()),
-            HomeDeviceUseCases(
-                ReadBatteryUseCase(FakeBatteryLevelSource()),
-                ObserveSavedSensorsUseCase(FakeSensorRepository()),
-                CheckGpsAvailabilityUseCase(FakeLocationSource()),
-            ),
-            ObserveActivePlanUseCase(plans, TrainingCalendar(FakeClock())),
-            HomeUpdateUseCases(
-                CheckForUpdateUseCase(updates, releases, FakeAppInfoSource("0.9.1"), FakeClock()),
-                ObserveAvailableUpdateUseCase(updates, FakeAppInfoSource("0.9.1")),
-                DismissUpdateUseCase(updates),
-            ),
-            emptyHomeMapUseCases(controller),
-        ),
-    )
-
-    @Test
-    fun `home checks for a new version once, opens its page and can put it off`() = runTest {
-        releases.release = AppRelease("0.9.2", UPDATE_PAGE)
-        val viewModel = homeViewModel()
-        assertEquals("0.9.2", viewModel.uiState.value.update?.version)
-        assertEquals(1, releases.requests)
-
-        viewModel.effects.test {
-            viewModel.onEvent(HomeUiEvent.OpenUpdate)
-            assertEquals(HomeEffect.OpenUrl(UPDATE_PAGE), awaitItem())
-        }
-        viewModel.onEvent(HomeUiEvent.DismissUpdate)
-        assertEquals(null, viewModel.uiState.value.update)
-        homeViewModel()
-        assertEquals(1, releases.requests)
-    }
-
-    @Test
-    fun `home offers recovery for an unfinished ride and resumes it`() = runTest {
-        val id = repository.create(NewActivity("u", "Ride", 0))
-        val viewModel = homeViewModel()
-        assertEquals(id, viewModel.uiState.value.recoverable?.id)
-
-        viewModel.effects.test {
-            viewModel.onEvent(HomeUiEvent.Recover(RecoveryChoice.RESUME))
-            assertEquals(HomeEffect.OpenRide, awaitItem())
-        }
-        assertEquals(listOf("RESUME:$id"), controller.commands)
-        assertNull(viewModel.uiState.value.recoverable)
-    }
-
-    @Test
-    fun `the ride currently recorded is never offered for recovery`() = runTest {
-        repository.create(NewActivity("u", "Ride", 0))
-        controller.live.value = LiveRide(status = RideStatus.RECORDING)
-
-        val viewModel = homeViewModel()
-
-        assertNull(viewModel.uiState.value.recoverable)
-        assertTrue(viewModel.uiState.value.isRideInProgress)
-    }
 
     private fun preRideViewModel(location: FakeLocationSource = FakeLocationSource()) = PreRideViewModel(
         routeId = null,

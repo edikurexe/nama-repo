@@ -334,6 +334,7 @@
     <string name="unit_mm" translatable="false">mm</string>
     <string name="pre_ride_bike">Bike</string>
     <string name="pre_ride_manage_bikes">Manage</string>
+    <string name="pre_ride_manage_sensors">Manage sensors</string>
 
     <!-- Back to start (T7.2) -->
     <string name="ride_back_to_start">To start</string>
@@ -401,10 +402,6 @@
     <string name="session_range_above">Target over %1$d %2$s</string>
     <string name="session_time">%1$s / %2$s</string>
     <string name="session_done">✓ Done</string>
-    <string name="home_plan_label">Plan · %1$s · week %2$d/%3$d</string>
-    <string name="home_plan_today">Today: %1$s</string>
-    <string name="home_plan_rest">Rest day today: recovery is training too.</string>
-    <string name="home_plan_start">START SESSION</string>
     <string name="pre_ride_session">Today\'s session</string>
     <string name="pre_ride_session_description">The ride screen shows the target zone; the phone tells you when an easy session gets too hard.</string>
 
@@ -438,4 +435,22 @@
     <string name="home_map_error_file">The map file was damaged and removed. Try again.</string>
     <string name="home_map_error_space">Not enough free space on the phone.</string>
     <string name="home_map_error_limit">The offline map limit is full. Delete a map or raise the limit in Settings → Map.</string>
+
+    <!-- Training card (T16.7, Fase 16 §4) -->
+    <string name="home_training_label">Today\'s training</string>
+    <string name="home_training_cta">View details</string>
+    <string name="home_training_empty_body">Get a daily recommendation and reminders based on your objective.</string>
+    <string name="home_training_empty_cta">Set your training goal</string>
+    <string name="home_training_day_rest">Rest</string>
+    <string name="home_training_day_easy">Easy ride</string>
+    <string name="home_training_day_tempo">Tempo ride</string>
+    <string name="home_training_day_interval">Intervals</string>
+    <string name="home_training_reason_rest_scheduled">A weekly rest day keeps you from overtraining.</string>
+    <string name="home_training_reason_rest_low_form">Your form is low — a rest day to recover.</string>
+    <string name="home_training_reason_easy_low_form">Your form is low, so today is an easy ride.</string>
+    <string name="home_training_reason_easy_weight_loss">Easy pace, longer duration burns more overall.</string>
+    <string name="home_training_reason_tempo_build">A steady tempo ride to build your base.</string>
+    <string name="home_training_reason_interval_fresh">You\'re fresh — a good day for intervals.</string>
+    <string name="home_training_reason_event_taper">Tapering before your event — less load, same freshness.</string>
+    <string name="home_training_reason_event_build">Building toward your event target.</string>
 </resources>

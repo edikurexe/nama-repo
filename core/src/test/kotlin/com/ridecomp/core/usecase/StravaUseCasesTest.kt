@@ -162,6 +162,39 @@ class StravaUseCasesTest {
     }
 
     @Test
+    fun `checking the connection forces a refresh that drops a revoked grant`() = runTest {
+        val tokens = StravaTokens("access1", "refresh1", expiresAtS = 3_600)
+        store.account.value = StravaAccount(tokens = tokens, athleteName = "R")
+        val check = CheckStravaConnectionUseCase(store, GetStravaAccessTokenUseCase(store, api, FakeClock(nowMs = 0)))
+
+        check()
+        assertEquals(listOf("refresh1"), api.refreshedTokens)
+        assertEquals(FakeStravaApi.REFRESHED.tokens, store.account.value.tokens)
+
+        api.refreshResult = StravaError.UNAUTHORIZED.asFailure()
+        check()
+        assertNull(store.account.value.tokens)
+    }
+
+    @Test
+    fun `checking the connection does nothing when not connected`() = runTest {
+        val check = CheckStravaConnectionUseCase(store, GetStravaAccessTokenUseCase(store, api, FakeClock(nowMs = 0)))
+        check()
+        assertTrue(api.refreshedTokens.isEmpty())
+    }
+
+    @Test
+    fun `checking the connection while offline keeps the tokens`() = runTest {
+        val tokens = StravaTokens("access1", "refresh1", expiresAtS = 3_600)
+        store.account.value = StravaAccount(tokens = tokens, athleteName = "R")
+        api.refreshResult = StravaError.OFFLINE.asFailure()
+        val check = CheckStravaConnectionUseCase(store, GetStravaAccessTokenUseCase(store, api, FakeClock(nowMs = 0)))
+
+        check()
+        assertEquals(tokens, store.account.value.tokens)
+    }
+
+    @Test
     fun `disconnect revokes and always forgets the tokens`() = runTest {
         val disconnect = DisconnectStravaUseCase(store, api)
         val tokens = StravaTokens("access1", "refresh1", 10)

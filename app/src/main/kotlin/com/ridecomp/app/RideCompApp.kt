@@ -104,11 +104,18 @@ private const val DEBUG_SCREEN_TAG = "DebugScreen"
 @Composable
 private fun RideCompBottomBar(navController: NavHostController, route: String?) {
     val current = TopLevelDestination.fromRoute(route)
-    val items = TopLevelDestination.entries.map { destination ->
+    val tabs = TopLevelDestination.TABS
+    val items = tabs.map { destination ->
         BottomNavItem(stringResource(destination.labelRes), destination.iconRes, isSelected = destination == current)
     }.toImmutableList()
     RideCompBottomNav(
         items = items,
-        onSelect = { index -> navController.navigateToTopLevel(TopLevelDestination.entries[index]) },
+        onSelect = { index -> navController.navigateToTopLevel(tabs[index]) },
+        centerItem = BottomNavItem(
+            stringResource(TopLevelDestination.HOME.labelRes),
+            TopLevelDestination.HOME.iconRes,
+            isSelected = current == TopLevelDestination.HOME,
+        ),
+        onCenterClick = { navController.navigateToTopLevel(TopLevelDestination.HOME) },
     )
 }

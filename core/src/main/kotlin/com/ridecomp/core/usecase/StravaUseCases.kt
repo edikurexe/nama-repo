@@ -42,17 +42,25 @@ internal fun StravaAccount.status(setup: StravaSetup): StravaStatus = when {
 public class StartStravaAuthUseCase(
     private val store: StravaAccountStore,
     private val setup: StravaSetup,
-    @Suppress("UNUSED_PARAMETER") private val random: SecureRandom,
+    private val random: SecureRandom,
 ) {
     public suspend operator fun invoke(): String? {
         if (!setup.isAvailable) return null
-        store.update { it.copy(pendingState = WEB_SESSION_STATE) }
-        return "https://www.strava.com/login"
+        val bytes = ByteArray(StravaConfig.STATE_BYTES).also(random::nextBytes)
+        val state = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+        store.update { it.copy(pendingState = state) }
+        val params = listOf(
+            "client_id" to setup.clientId,
+            "redirect_uri" to StravaConfig.REDIRECT_URI,
+            "response_type" to "code",
+            "approval_prompt" to "auto",
+            "scope" to StravaConfig.SCOPE,
+            "state" to state,
+        )
+        return StravaConfig.AUTHORIZE_URL + "?" + params.joinToString("&") { (key, value) -> "$key=${value.encoded()}" }
     }
 
-    public companion object {
-        public const val WEB_SESSION_STATE: String = "web_session"
-    }
+    private fun String.encoded(): String = URLEncoder.encode(this, StandardCharsets.UTF_8.name())
 }
 
 /** The query of the redirect `ridecomp://localhost/strava-auth?...` (already matched exactly by the app). */
@@ -85,23 +93,22 @@ public enum class StravaAuthError {
 public class CompleteStravaAuthUseCase(private val store: StravaAccountStore, private val api: StravaApi) {
     public suspend operator fun invoke(redirect: StravaAuthRedirect): Outcome<Unit, StravaAuthError> {
         val expected = store.get().pendingState
-        val isWebSession = redirect.state == StartStravaAuthUseCase.WEB_SESSION_STATE
         return when {
-            expected == null && !isWebSession -> StravaAuthError.NOT_STARTED.asFailure()
-            !isWebSession && !expected.orEmpty().matches(redirect.state) -> StravaAuthError.STATE_MISMATCH.asFailure()
+            expected == null -> StravaAuthError.NOT_STARTED.asFailure()
+            !expected.matches(redirect.state) -> StravaAuthError.STATE_MISMATCH.asFailure()
             else -> {
                 // The state is single use, whatever the outcome.
                 store.update { it.copy(pendingState = null) }
-                finish(redirect, isWebSession)
+                finish(redirect)
             }
         }
     }
 
-    private suspend fun finish(redirect: StravaAuthRedirect, isWebSession: Boolean): Outcome<Unit, StravaAuthError> {
+    private suspend fun finish(redirect: StravaAuthRedirect): Outcome<Unit, StravaAuthError> {
         val code = redirect.code
         return when {
             redirect.error != null || code.isNullOrBlank() -> StravaAuthError.DENIED.asFailure()
-            !isWebSession && !redirect.scope.grants(StravaConfig.SCOPE) -> StravaAuthError.MISSING_SCOPE.asFailure()
+            !redirect.scope.grants(StravaConfig.SCOPE) -> StravaAuthError.MISSING_SCOPE.asFailure()
             else -> when (val result = api.exchangeCode(code)) {
                 is Outcome.Success -> {
                     store.update { it.copy(tokens = result.value.tokens, athleteName = result.value.athleteName) }
@@ -160,6 +167,21 @@ public class GetStravaAccessTokenUseCase(
                 (if (isRevoked) StravaError.NOT_CONNECTED else result.error).asFailure()
             }
         }
+}
+
+/**
+ * Catches up on a revoke sooner than the next natural refresh (T15.2): forces one refresh of the stored
+ * tokens, which drops them if Strava already refused the grant (same 401 path as
+ * [GetStravaAccessTokenUseCase]). No-op when not connected or offline. Call once per app session
+ * (the caller keeps that flag; this use case does not), never on every screen open.
+ */
+public class CheckStravaConnectionUseCase(
+    private val store: StravaAccountStore,
+    private val getAccessToken: GetStravaAccessTokenUseCase,
+) {
+    public suspend operator fun invoke() {
+        if (store.get().tokens != null) getAccessToken(forceRefresh = true)
+    }
 }
 
 /**

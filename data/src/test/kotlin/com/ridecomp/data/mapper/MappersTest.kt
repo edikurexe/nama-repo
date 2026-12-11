@@ -13,6 +13,7 @@ import com.ridecomp.core.model.RidingPosition
 import com.ridecomp.core.model.ScreenMode
 import com.ridecomp.core.model.Sex
 import com.ridecomp.core.model.Surface
+import com.ridecomp.core.model.TrainingReminderSettings
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.data.db.DbNames
 import com.ridecomp.data.db.entity.ActivityEntity
@@ -115,5 +116,13 @@ class MappersTest {
 
         assertEquals(RideSettings(), stored.toRideSettings())
         assertEquals(RideSettings(), emptyList<SettingEntity>().toRideSettings())
+    }
+
+    @Test
+    fun `training reminder round trip, missing rows fall back to defaults`() {
+        val settings = TrainingReminderSettings(isEnabled = true, hour = 6, minute = 45)
+
+        assertEquals(settings, settings.toEntities().toTrainingReminderSettings())
+        assertEquals(TrainingReminderSettings(), emptyList<SettingEntity>().toTrainingReminderSettings())
     }
 }

@@ -111,6 +111,7 @@ public data class PowerModelInput(
     val gradePercent: Double,
     val surface: Surface,
     val position: RidingPosition,
+    val airDensityKgM3: Double = EstimatedPowerConfig.AIR_DENSITY_KG_M3,
 )
 
 /**
@@ -134,7 +135,7 @@ public object EstimatedPowerModel {
         val weight = input.totalMassKg * EstimatedPowerConfig.GRAVITY_MPS2
         val rolling = crr * weight * cos(theta)
         val gravity = weight * sin(theta)
-        val aero = HALF * EstimatedPowerConfig.AIR_DENSITY_KG_M3 * cda * v * v
+        val aero = HALF * input.airDensityKgM3 * cda * v * v
         val acceleration = input.totalMassKg * input.accelerationMps2
         return max(0.0, (rolling + gravity + aero + acceleration) * v / EstimatedPowerConfig.DRIVETRAIN_EFFICIENCY)
             .roundToInt()

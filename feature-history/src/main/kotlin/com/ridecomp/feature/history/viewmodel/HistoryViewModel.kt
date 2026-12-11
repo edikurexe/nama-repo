@@ -9,9 +9,11 @@ import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.usecase.ObserveHistoryCountUseCase
 import com.ridecomp.core.usecase.ObserveHistoryPageUseCase
+import com.ridecomp.core.usecase.ObserveMapTilesUseCase
 import com.ridecomp.core.usecase.ObserveMonthTotalsUseCase
 import com.ridecomp.core.usecase.ObserveRideSettingsUseCase
 import com.ridecomp.core.usecase.ObserveRidesOnStravaUseCase
+import com.ridecomp.ui.map.MapSource
 import com.ridecomp.ui.udf.NoEffect
 import com.ridecomp.ui.udf.UdfViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -22,8 +24,12 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @Immutable
@@ -49,6 +55,7 @@ sealed interface HistoryUiEvent {
 
 /** Saved rides, newest first, loaded 20 at a time (02-DESIGN §3.7, DATA-04). */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LongParameterList") // Each is its own independent observe/use case; no natural grouping.
 class HistoryViewModel(
     observePage: ObserveHistoryPageUseCase,
     observeCount: ObserveHistoryCountUseCase,
@@ -56,8 +63,15 @@ class HistoryViewModel(
     observeMonth: ObserveMonthTotalsUseCase,
     clock: Clock,
     observeOnStrava: ObserveRidesOnStravaUseCase,
+    observeMapTiles: ObserveMapTilesUseCase,
 ) : UdfViewModel<HistoryUiState, HistoryUiEvent, NoEffect>(HistoryUiState()) {
     private val loadedCount = MutableStateFlow(ActivityConfig.HISTORY_PAGE_SIZE)
+
+    /** Whether a card's map snapshot (Fase 18 lanjutan) may use online tiles or the tile cache;
+     * watched only while the list is shown (same pattern as [ActivityDetailViewModel]). */
+    val mapSource: StateFlow<MapSource> = observeMapTiles()
+        .map { MapSource(isOnline = it.isOnline, isCached = it.hasCache) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(MAP_SOURCE_STOP_TIMEOUT_MS), MapSource())
 
     init {
         viewModelScope.launch {
@@ -88,3 +102,6 @@ class HistoryViewModel(
         }
     }
 }
+
+/** Keeps the network watch across quick configuration changes only (CO-07). */
+private const val MAP_SOURCE_STOP_TIMEOUT_MS = 5_000L

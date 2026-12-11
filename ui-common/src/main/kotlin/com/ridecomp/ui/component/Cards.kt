@@ -1,5 +1,6 @@
 package com.ridecomp.ui.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -26,11 +28,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import com.ridecomp.ui.R
 import com.ridecomp.ui.preview.RideCompPreview
@@ -103,9 +108,15 @@ fun WarningCard(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    /** Leading [IconTile] (Fase 18 redesign): a tip reads calmer with an icon than text alone. */
+    @DrawableRes iconRes: Int? = null,
 ) {
     RideCompCard(modifier = modifier, tone = CardTone.WARNING, onClick = onClick) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm),
+        ) {
+            if (iconRes != null) IconTile(iconRes, tint = RideCompTheme.colors.warn)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
@@ -174,8 +185,13 @@ fun ListCardRow(
                 }
             }
             if (value != null) {
+                // A long value wraps instead of squeezing the title to nothing (Setelan "Peta", 360 dp).
+                val widthPx = LocalWindowInfo.current.containerSize.width
+                val maxValueWidth = with(LocalDensity.current) { (widthPx * VALUE_MAX_WIDTH_FRACTION).toDp() }
                 Text(
                     text = value,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.widthIn(max = maxValueWidth),
                     style = RideCompTheme.typography.caption,
                     color = when (valueTone) {
                         ValueTone.NORMAL -> colors.textSecondary
@@ -317,3 +333,6 @@ private fun CardsPreview() {
         }
     }
 }
+
+/** Share of the screen width a [ListCardRow] value may take; the title keeps the rest. */
+private const val VALUE_MAX_WIDTH_FRACTION = 0.4f

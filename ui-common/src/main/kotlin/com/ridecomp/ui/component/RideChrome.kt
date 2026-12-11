@@ -1,7 +1,6 @@
 package com.ridecomp.ui.component
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -22,7 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -88,14 +86,17 @@ fun RideStatusStrip(
             }
             Text(text = battery, style = style, color = if (isBatteryWarning) colors.warnText else colors.textSecondary)
             if (recording != RecordingIndicator.NONE) {
-                val tint = if (recording == RecordingIndicator.REC) colors.danger else colors.warnText
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(RideCompDimens.spacingXs),
-                ) {
-                    Box(modifier = Modifier.size(RideCompDimens.recDotSize).background(tint, CircleShape))
-                    Text(text = recordingLabel, style = style.copy(fontWeight = FontWeight.ExtraBold), color = tint)
-                }
+                // Solid pill like a Badge, but with the on-colors that keep contrast in both themes.
+                val isRec = recording == RecordingIndicator.REC
+                Text(
+                    text = recordingLabel,
+                    style = style.copy(fontWeight = FontWeight.ExtraBold),
+                    color = if (isRec) colors.onDanger else colors.onWarn,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(RideCompDimens.cornerRadiusSmall))
+                        .background(if (isRec) colors.danger else colors.warn)
+                        .padding(horizontal = RideCompDimens.spacingSm, vertical = RideCompDimens.spacingXs),
+                )
             }
         }
     }
@@ -144,8 +145,10 @@ fun RideControlButtons(
             onClick = onSecondary,
             modifier = Modifier.width(RideCompDimens.lapButtonWidth).height(RideCompDimens.buttonHeightPrimary),
             shape = shape,
-            border = BorderStroke(RideCompDimens.borderSelected, colors.textPrimary),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = colors.textPrimary),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = colors.surfaceRaised,
+                contentColor = colors.textPrimary,
+            ),
         ) {
             Text(text = secondaryLabel, style = RideCompTheme.typography.button)
         }

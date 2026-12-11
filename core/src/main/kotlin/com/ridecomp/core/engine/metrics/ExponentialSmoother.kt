@@ -6,15 +6,16 @@ package com.ridecomp.core.engine.metrics
  */
 public class ExponentialSmoother(private val alpha: Double) {
     init {
-        require(alpha > 0.0 && alpha <= 1.0) { "alpha must be in (0, 1], was $alpha" }
+        validate(alpha)
     }
 
     /** Current smoothed value, or null before the first sample. */
     public var value: Double? = null
         private set
 
-    /** Adds a sample and returns the new smoothed value. */
-    public fun add(sample: Double): Double {
+    /** Adds a sample, optionally with a per-call [alpha] override, and returns the new smoothed value. */
+    public fun add(sample: Double, alpha: Double = this.alpha): Double {
+        validate(alpha)
         val next = value?.let { alpha * sample + (1 - alpha) * it } ?: sample
         value = next
         return next
@@ -22,5 +23,11 @@ public class ExponentialSmoother(private val alpha: Double) {
 
     public fun reset() {
         value = null
+    }
+
+    private companion object {
+        fun validate(alpha: Double) {
+            require(alpha > 0.0 && alpha <= 1.0) { "alpha must be in (0, 1], was $alpha" }
+        }
     }
 }

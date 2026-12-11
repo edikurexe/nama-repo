@@ -2,11 +2,13 @@ package com.ridecomp.feature.settings.ui
 
 import android.os.Build
 import android.text.format.Formatter
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -14,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -25,11 +28,13 @@ import com.ridecomp.core.model.ScreenMode
 import com.ridecomp.feature.settings.R
 import com.ridecomp.feature.settings.viewmodel.SettingsUiState
 import com.ridecomp.feature.settings.viewmodel.SettingsViewModel
+import com.ridecomp.ui.R as UiR
+import com.ridecomp.ui.component.IconTile
 import com.ridecomp.ui.component.ListCard
 import com.ridecomp.ui.component.ListCardRow
 import com.ridecomp.ui.component.ScreenScaffold
+import com.ridecomp.ui.component.SectionHeader
 import com.ridecomp.ui.component.ValueTone
-import com.ridecomp.ui.component.WarningCard
 import com.ridecomp.ui.preview.RideCompPreview
 import com.ridecomp.ui.preview.ThemePreviews
 import com.ridecomp.ui.theme.RideCompDimens
@@ -67,28 +72,83 @@ enum class SettingsSection(@param:StringRes val titleRes: Int, val taskId: Strin
         get() = taskId == null
 }
 
-/** The design's two cards (13-UI-SCREENS #13). */
-private val RIDE_SECTIONS = listOf(
-    SettingsSection.PROFILE,
-    SettingsSection.BIKES,
-    SettingsSection.ACTIVITY_PROFILES,
-    SettingsSection.RIDE_SCREEN_BATTERY,
-    SettingsSection.AUTO_PAUSE,
-    SettingsSection.REMINDERS,
-    SettingsSection.SAFETY,
+/** One icon per row (Fase 18 redesign): reuses existing vector drawables, no new assets (08-CODING-RULES §Ikon). */
+private val SECTION_ICONS: Map<SettingsSection, Int> = mapOf(
+    SettingsSection.PROFILE to UiR.drawable.ic_heart,
+    SettingsSection.BIKES to UiR.drawable.ic_cadence,
+    SettingsSection.ACTIVITY_PROFILES to UiR.drawable.ic_tune,
+    SettingsSection.RIDE_SCREEN_BATTERY to UiR.drawable.ic_battery,
+    SettingsSection.AUTO_PAUSE to UiR.drawable.ic_pause,
+    SettingsSection.REMINDERS to UiR.drawable.ic_bell,
+    SettingsSection.SAFETY to UiR.drawable.ic_alert_circle,
+    SettingsSection.DATA_PAGES to UiR.drawable.ic_nav_ride,
+    SettingsSection.OFFLINE_MAPS to UiR.drawable.ic_map,
+    SettingsSection.DISPLAY to UiR.drawable.ic_tune,
+    SettingsSection.LANGUAGE to UiR.drawable.ic_language,
+    SettingsSection.BACKUP to UiR.drawable.ic_download,
+    SettingsSection.STRAVA to UiR.drawable.ic_upload,
+    SettingsSection.BATTERY_HELP to UiR.drawable.ic_warning,
+    SettingsSection.OPEN_SOURCE_LICENSES to UiR.drawable.ic_info,
+    SettingsSection.APP_UPDATE to UiR.drawable.ic_download,
+    SettingsSection.HELP to UiR.drawable.ic_help,
+    SettingsSection.DEVELOPER to UiR.drawable.ic_tune,
 )
-private val APP_SECTIONS = listOf(
-    SettingsSection.HELP,
-    SettingsSection.DATA_PAGES,
-    SettingsSection.OFFLINE_MAPS,
-    SettingsSection.DISPLAY,
-    SettingsSection.LANGUAGE,
-    SettingsSection.BACKUP,
-    SettingsSection.STRAVA,
-    SettingsSection.APP_UPDATE,
-    SettingsSection.OPEN_SOURCE_LICENSES,
-    SettingsSection.DEVELOPER,
-)
+
+@DrawableRes
+private fun SettingsSection.iconRes(): Int = requireNotNull(SECTION_ICONS[this])
+
+/**
+ * A functional group of settings (Fase 18 redesign, revision 6): one [SectionHeader], one
+ * [ListCard], one icon color for every row in it — a rainbow per row read as "norak" (pemilik
+ * feedback 2026-12-11); one color per group is calmer while still telling groups apart. No more
+ * hero card or standalone warning card (pemilik feedback 2026-12-11): `PROFILE` and
+ * `BATTERY_HELP` are regular rows in a group like everything else, not special-cased.
+ */
+private class SettingsGroup(@StringRes val titleRes: Int, val tint: Color, val sections: List<SettingsSection>)
+
+@Composable
+private fun settingsGroups(): List<SettingsGroup> {
+    val colors = RideCompTheme.colors
+    return listOf(
+        SettingsGroup(
+            R.string.settings_group_bike,
+            tint = colors.track,
+            sections = listOf(SettingsSection.PROFILE, SettingsSection.BIKES, SettingsSection.ACTIVITY_PROFILES),
+        ),
+        SettingsGroup(
+            R.string.settings_group_ride,
+            tint = colors.accent,
+            sections = listOf(
+                SettingsSection.RIDE_SCREEN_BATTERY,
+                SettingsSection.AUTO_PAUSE,
+                SettingsSection.REMINDERS,
+                SettingsSection.SAFETY,
+                SettingsSection.DATA_PAGES,
+            ),
+        ),
+        SettingsGroup(
+            R.string.settings_group_display,
+            tint = colors.ok,
+            sections = listOf(SettingsSection.DISPLAY, SettingsSection.LANGUAGE, SettingsSection.OFFLINE_MAPS),
+        ),
+        SettingsGroup(
+            R.string.settings_group_data,
+            tint = colors.warn,
+            sections = listOf(SettingsSection.BACKUP, SettingsSection.STRAVA),
+        ),
+        SettingsGroup(
+            R.string.settings_group_other,
+            tint = colors.textSecondary,
+            sections = listOf(
+                SettingsSection.HELP,
+                SettingsSection.BATTERY_HELP,
+                SettingsSection.APP_UPDATE,
+                SettingsSection.OPEN_SOURCE_LICENSES,
+                SettingsSection.DEVELOPER,
+            ),
+        ),
+    )
+}
 
 /** Settings entry point (UI-01). */
 @Composable
@@ -119,7 +179,6 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     isDeveloperMenuVisible: Boolean = false,
 ) {
-    val brand = remember { PhoneBrand.of(Build.MANUFACTURER) }
     ScreenScaffold(modifier = modifier, title = stringResource(R.string.settings_title)) {
         Column(
             modifier = Modifier
@@ -131,23 +190,14 @@ fun SettingsScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap),
         ) {
-            WarningCard(
-                title = stringResource(R.string.settings_battery_help),
-                message = if (brand == PhoneBrand.OTHER) {
-                    stringResource(R.string.settings_battery_help_generic)
-                } else {
-                    stringResource(R.string.settings_battery_help_brand, Build.MANUFACTURER)
-                },
-                onClick = { onSectionClick(SettingsSection.BATTERY_HELP) },
-            )
-            SectionCard(RIDE_SECTIONS, state, onSectionClick)
-            SectionCard(
-                APP_SECTIONS.filter {
+            settingsGroups().forEach { group ->
+                val sections = group.sections.filter {
                     it != SettingsSection.DEVELOPER || isDeveloperMenuVisible
-                },
-                state,
-                onSectionClick,
-            )
+                }
+                if (sections.isEmpty()) return@forEach
+                SectionHeader(text = stringResource(group.titleRes), horizontalPadding = RideCompDimens.none)
+                SectionCard(sections, state, group.tint, onSectionClick)
+            }
             Text(
                 text = stringResource(R.string.settings_footer),
                 style = RideCompTheme.typography.caption,
@@ -163,6 +213,7 @@ fun SettingsScreen(
 private fun SectionCard(
     sections: List<SettingsSection>,
     state: SettingsUiState,
+    tint: Color,
     onSectionClick: (SettingsSection) -> Unit,
 ) {
     ListCard {
@@ -170,6 +221,7 @@ private fun SectionCard(
             val (value, tone) = section.summary(state)
             ListCardRow(
                 title = stringResource(section.titleRes),
+                subtitle = if (section == SettingsSection.BATTERY_HELP) batteryHelpSubtitle() else null,
                 value = if (section.isAvailable) value else stringResource(R.string.settings_coming_soon),
                 valueTone = tone,
                 onClick = if (section.isAvailable) {
@@ -178,8 +230,20 @@ private fun SectionCard(
                     null
                 },
                 hasDivider = index < sections.lastIndex,
+                leading = { IconTile(section.iconRes(), tint = tint) },
             )
         }
+    }
+}
+
+/** "Panduan Autostart & baterai untuk <merek>" (settings_battery_help's own row, no card of its own). */
+@Composable
+private fun batteryHelpSubtitle(): String {
+    val brand = remember { PhoneBrand.of(Build.MANUFACTURER) }
+    return if (brand == PhoneBrand.OTHER) {
+        stringResource(R.string.settings_battery_help_generic)
+    } else {
+        stringResource(R.string.settings_battery_help_brand, Build.MANUFACTURER)
     }
 }
 

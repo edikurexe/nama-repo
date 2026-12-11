@@ -27,6 +27,12 @@
     <string name="sms_location_unknown">Lokasi tidak diketahui.</string>
     <string name="sms_safe">RideComp: %1$s dalam keadaan aman. Terima kasih.</string>
     <string name="sms_rider_unknown">pesepeda</string>
+    <string name="notification_channel_training_reminder">Pengingat latihan</string>
+    <string name="notification_channel_training_reminder_description">Pengingat harian rekomendasi latihan hari ini.</string>
+    <string name="notification_title_training_reminder">Pengingat latihan</string>
+    <string name="notification_body_training_rest">Hari ini: hari istirahat.</string>
+    <string name="notification_body_training_session">Hari ini: gowes %1$s.</string>
+    <string name="notification_body_training_no_plan">Buka RideComp untuk lihat rekomendasi hari ini.</string>
 
     <!-- Pengumuman suara (T7.1) -->
     <plurals name="voice_kilometers">

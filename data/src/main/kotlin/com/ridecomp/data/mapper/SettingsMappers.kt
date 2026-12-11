@@ -10,6 +10,7 @@ import com.ridecomp.core.model.RidingPosition
 import com.ridecomp.core.model.ScreenMode
 import com.ridecomp.core.model.Sex
 import com.ridecomp.core.model.Surface
+import com.ridecomp.core.model.TrainingReminderSettings
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.data.db.entity.ProfileEntity
 import com.ridecomp.data.db.entity.SettingEntity
@@ -58,6 +59,9 @@ internal object SettingsKeys {
     const val UPDATE_DISMISSED_VERSION = "update.dismissed_version"
     const val TRAINING_CUSTOM_PLANS = "training.custom_plans"
     const val TRAINING_ACTIVE_PLAN = "training.active_plan"
+    const val TRAINING_REMINDER_ENABLED = "training.reminder_enabled"
+    const val TRAINING_REMINDER_HOUR = "training.reminder_hour"
+    const val TRAINING_REMINDER_MINUTE = "training.reminder_minute"
     const val TRAINING_PLAN_START = "training.plan_start"
     const val TRAINING_RIDE_TARGET = "training.ride_target"
     const val SPOOF_DEVICE_ID = "export.spoof_device_id"
@@ -146,6 +150,24 @@ internal fun RideSettings.toEntities(): List<SettingEntity> = listOf(
     SettingEntity(SettingsKeys.OFFLINE_MAP_LIMIT, offlineMapLimit.toDbValue()),
     SettingEntity(SettingsKeys.VOICE_EVERY, voice.everyUnits?.toString() ?: SettingsKeys.OFF),
     SettingEntity(SettingsKeys.VOICE_LAPS, voice.isLapEnabled.toString()),
+)
+
+/** [TrainingReminderSettings] from the settings rows; defaults (off, 07:00) when any key is missing. */
+internal fun List<SettingEntity>.toTrainingReminderSettings(): TrainingReminderSettings {
+    val values = associate { it.key to it.value }
+    val defaults = TrainingReminderSettings()
+    return TrainingReminderSettings(
+        isEnabled = values[SettingsKeys.TRAINING_REMINDER_ENABLED]?.toBooleanStrictOrNull() ?: defaults.isEnabled,
+        hour = values[SettingsKeys.TRAINING_REMINDER_HOUR]?.toIntOrNull() ?: defaults.hour,
+        minute = values[SettingsKeys.TRAINING_REMINDER_MINUTE]?.toIntOrNull() ?: defaults.minute,
+    )
+}
+
+/** Rows to store for [TrainingReminderSettings]. */
+internal fun TrainingReminderSettings.toEntities(): List<SettingEntity> = listOf(
+    SettingEntity(SettingsKeys.TRAINING_REMINDER_ENABLED, isEnabled.toString()),
+    SettingEntity(SettingsKeys.TRAINING_REMINDER_HOUR, hour.toString()),
+    SettingEntity(SettingsKeys.TRAINING_REMINDER_MINUTE, minute.toString()),
 )
 
 /** Optional setting: missing → default, [SettingsKeys.OFF] → null, else parsed (unreadable → default). */

@@ -5,10 +5,14 @@ import com.ridecomp.core.engine.training.DailyTraining
 import com.ridecomp.core.engine.training.LoadInputs
 import com.ridecomp.core.engine.training.LoadMethod
 import com.ridecomp.core.engine.training.TrainingConfig
+import com.ridecomp.core.engine.training.TrainingDayReview
+import com.ridecomp.core.engine.training.TrainingDayReviewEngine
 import com.ridecomp.core.engine.training.TrainingLoadCalculator
 import com.ridecomp.core.engine.training.TrainingTrend
 import com.ridecomp.core.engine.training.ZoneTime
 import com.ridecomp.core.model.Activity
+import com.ridecomp.core.repository.ActivityDayRepository
+import com.ridecomp.core.repository.DailyPlanRepository
 import com.ridecomp.core.repository.ProfileRepository
 import com.ridecomp.core.repository.TrainingRepository
 import com.ridecomp.core.repository.TrainingTotals
@@ -35,6 +39,8 @@ public class TrainingCalendar(private val clock: Clock, private val zone: () -> 
     public fun today(): LocalDate = dateOf(clock.nowMs())
 
     public fun startOfDayMs(date: LocalDate): Long = date.atStartOfDay(zone()).toInstant().toEpochMilli()
+
+    public fun nowMs(): Long = clock.nowMs()
 
     /** Monday of the current week. */
     public fun weekStart(): LocalDate = today().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
@@ -86,6 +92,7 @@ public class TrainingLoadStep(
     private val training: TrainingRepository,
     private val profiles: ProfileRepository,
     private val recompute: RecomputeTrainingUseCase,
+    private val generateDailyPlan: GenerateDailyPlanUseCase,
     private val clock: Clock,
     private val dispatchers: DispatcherProvider,
 ) : AnalysisStep {
@@ -102,6 +109,7 @@ public class TrainingLoadStep(
         val from = earliestChangedMs ?: return
         earliestChangedMs = null
         recompute(from)
+        generateDailyPlan()
     }
 
     /** Only touched under the analysis mutex. */
@@ -136,6 +144,36 @@ public class ObserveTrainingUseCase(private val training: TrainingRepository, pr
             training.observeTotalsSince(weekStartMs),
             training.observeMethodsSince(calendar.startOfDayMs(trendStart)),
         ) { days, week, methods -> TrainingOverview(days, week, methods) }
+    }
+}
+
+/**
+ * Compares [date]'s plan against the ride(s) the profile recorded that day (Fase 16 §5 "kartu review"); null
+ * when no plan was generated for that day. Computed on demand, nothing new is stored.
+ */
+public class ReviewTrainingDayUseCase(
+    private val activities: ActivityDayRepository,
+    private val dailyPlans: DailyPlanRepository,
+    private val calendar: TrainingCalendar,
+) {
+    public suspend operator fun invoke(activityProfileId: Long, date: LocalDate): TrainingDayReview? {
+        val plan = dailyPlans.get(activityProfileId, date) ?: return null
+        val rides = activities.finishedOnDate(
+            activityProfileId,
+            calendar.startOfDayMs(date),
+            calendar.startOfDayMs(date.plusDays(1)),
+        )
+        val actualDurationS = rides.sumOf { it.totals.movingS }
+        val decision = TrainingDayReviewEngine.decide(plan.dayType, plan.targetDurationS, actualDurationS)
+        return TrainingDayReview(
+            activityProfileId = activityProfileId,
+            date = date,
+            dayType = plan.dayType,
+            targetDurationS = plan.targetDurationS,
+            actualDurationS = actualDurationS,
+            status = decision.status,
+            insight = decision.insight,
+        )
     }
 }
 

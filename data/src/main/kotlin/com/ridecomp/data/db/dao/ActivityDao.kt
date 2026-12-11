@@ -51,6 +51,13 @@ interface ActivityDao {
     )
     fun observeTotalsSince(sinceMs: Long): Flow<PeriodTotalsRow>
 
+    /** Saved rides of [profileId] started in `[dayStartMs, dayEndMs)` (T16.4 plan-vs-actual review). */
+    @Query(
+        "SELECT * FROM ${DbNames.TABLE_ACTIVITIES} WHERE status = '${DbNames.ActivityStatus.FINISHED}' " +
+            "AND profile_id = :profileId AND started_at >= :dayStartMs AND started_at < :dayEndMs",
+    )
+    suspend fun getFinishedOnDate(profileId: Long, dayStartMs: Long, dayEndMs: Long): List<ActivityEntity>
+
     /** Saved rides analyzed below [version], oldest first (D-67). */
     @Query(
         "SELECT * FROM ${DbNames.TABLE_ACTIVITIES} WHERE status = '${DbNames.ActivityStatus.FINISHED}' " +
