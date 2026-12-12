@@ -82,7 +82,7 @@ jobs:
           tag_name: v1.2.${{ github.run_number }}
           name: RideComp v1.2.${{ github.run_number }}
           body: |
-            Build **Release (R8 aktif & signed)** RideComp berbasis **upstream v0.11.0** + seluruh fitur custom `nama-repo` (koreksi elevasi DEM otomatis Open-Meteo, dummy GPS device Garmin/Wahoo FIT/GPX, dan in-app update ke repo ini).
+            Build **Release (R8 aktif & signed)** RideComp berbasis **upstream v0.11.0** + seluruh fitur custom `nama-repo` (login Strava WebSession, koreksi elevasi DEM otomatis Open-Meteo, dummy GPS device Garmin/Wahoo FIT/GPX, dan in-app update ke repo ini).
             Pilih APK sesuai HP kamu:
             - **RideComp-arm64-v8a-release.apk** — untuk hampir semua HP Android 64-bit (termasuk Redmi Note 4X / mido).
             - **RideComp-armeabi-v7a-release.apk** — untuk HP Android 32-bit lama.

@@ -65,8 +65,8 @@ class StravaViewModelTest {
     )
 
     @Test
-    fun `a build without Strava shows it as unavailable`() = runTest {
-        assertEquals(StravaStatus.Unavailable, viewModel(StravaSetup("", "")).uiState.value.status)
+    fun `a build without Strava client credentials still enables WebSession login`() = runTest {
+        assertEquals(StravaStatus.NotConnected, viewModel(StravaSetup("", "")).uiState.value.status)
     }
 
     @Test

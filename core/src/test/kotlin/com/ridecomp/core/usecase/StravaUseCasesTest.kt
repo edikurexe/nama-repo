@@ -13,12 +13,10 @@ import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.errorOrNull
 import com.ridecomp.core.util.getOrNull
-import java.net.URI
 import java.security.SecureRandom
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -29,12 +27,8 @@ class StravaUseCasesTest {
     private val api = FakeStravaApi()
 
     @Test
-    fun `status follows the build setup and the stored tokens`() = runTest {
-        assertEquals(StravaStatus.Unavailable, ObserveStravaStatusUseCase(store, StravaSetup("", "")).invoke().first())
-        assertEquals(
-            StravaStatus.Unavailable,
-            ObserveStravaStatusUseCase(store, StravaSetup("12345", "http://token.example")).invoke().first(),
-        )
+    fun `status follows the stored tokens with WebSession always available`() = runTest {
+        assertEquals(StravaStatus.NotConnected, ObserveStravaStatusUseCase(store, StravaSetup("", "")).invoke().first())
         val observe = ObserveStravaStatusUseCase(store, FakeStravaApi.SETUP)
         assertEquals(StravaStatus.NotConnected, observe().first())
         store.account.value =
@@ -44,22 +38,13 @@ class StravaUseCasesTest {
     }
 
     @Test
-    fun `authorization url carries the app, the exact redirect, the scope and a fresh state`() = runTest {
-        assertNull(StartStravaAuthUseCase(store, StravaSetup("", ""), SecureRandom())())
-        val start = StartStravaAuthUseCase(store, FakeStravaApi.SETUP, SecureRandom())
+    fun `authorization url points to Strava web login and records web session state`() = runTest {
+        val start = StartStravaAuthUseCase(store, StravaSetup("", ""), SecureRandom())
 
-        val first = URI(requireNotNull(start()))
-        val firstState = store.account.value.pendingState
-        val second = start()
+        val url = start()
 
-        assertEquals("https://www.strava.com/oauth/mobile/authorize", first.toString().substringBefore("?"))
-        val query = first.query.split("&").associate { it.substringBefore("=") to it.substringAfter("=") }
-        assertEquals("12345", query["client_id"])
-        assertEquals(StravaConfig.REDIRECT_URI, query["redirect_uri"])
-        assertEquals(StravaConfig.SCOPE, query["scope"])
-        assertEquals(firstState, query["state"])
-        assertNotEquals(firstState, store.account.value.pendingState)
-        assertTrue(second?.contains(requireNotNull(store.account.value.pendingState)) == true)
+        assertEquals("https://www.strava.com/login", url)
+        assertEquals(StartStravaAuthUseCase.WEB_SESSION_STATE, store.account.value.pendingState)
     }
 
     @Test
@@ -191,6 +176,18 @@ class StravaUseCasesTest {
         val check = CheckStravaConnectionUseCase(store, GetStravaAccessTokenUseCase(store, api, FakeClock(nowMs = 0)))
 
         check()
+        assertEquals(tokens, store.account.value.tokens)
+    }
+
+    @Test
+    fun `checking the connection skips forced refresh for web session tokens`() = runTest {
+        val tokens = StravaTokens("cookie=1", StartStravaAuthUseCase.WEB_SESSION_STATE, expiresAtS = 4_102_444_800L)
+        store.account.value = StravaAccount(tokens = tokens, athleteName = "Strava WebSession")
+        api.refreshResult = StravaError.UNAUTHORIZED.asFailure()
+        val check = CheckStravaConnectionUseCase(store, GetStravaAccessTokenUseCase(store, api, FakeClock(nowMs = 0)))
+
+        check()
+        assertTrue(api.refreshedTokens.isEmpty())
         assertEquals(tokens, store.account.value.tokens)
     }
 

@@ -12,11 +12,8 @@ import com.ridecomp.core.source.StravaApi
 import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.asFailure
 import com.ridecomp.core.util.asSuccess
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.util.Base64
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -42,25 +39,17 @@ internal fun StravaAccount.status(setup: StravaSetup): StravaStatus = when {
 public class StartStravaAuthUseCase(
     private val store: StravaAccountStore,
     private val setup: StravaSetup,
-    private val random: SecureRandom,
+    @Suppress("UNUSED_PARAMETER") private val random: SecureRandom,
 ) {
     public suspend operator fun invoke(): String? {
         if (!setup.isAvailable) return null
-        val bytes = ByteArray(StravaConfig.STATE_BYTES).also(random::nextBytes)
-        val state = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
-        store.update { it.copy(pendingState = state) }
-        val params = listOf(
-            "client_id" to setup.clientId,
-            "redirect_uri" to StravaConfig.REDIRECT_URI,
-            "response_type" to "code",
-            "approval_prompt" to "auto",
-            "scope" to StravaConfig.SCOPE,
-            "state" to state,
-        )
-        return StravaConfig.AUTHORIZE_URL + "?" + params.joinToString("&") { (key, value) -> "$key=${value.encoded()}" }
+        store.update { it.copy(pendingState = WEB_SESSION_STATE) }
+        return "https://www.strava.com/login"
     }
 
-    private fun String.encoded(): String = URLEncoder.encode(this, StandardCharsets.UTF_8.name())
+    public companion object {
+        public const val WEB_SESSION_STATE: String = "web_session"
+    }
 }
 
 /** The query of the redirect `ridecomp://localhost/strava-auth?...` (already matched exactly by the app). */
@@ -93,22 +82,23 @@ public enum class StravaAuthError {
 public class CompleteStravaAuthUseCase(private val store: StravaAccountStore, private val api: StravaApi) {
     public suspend operator fun invoke(redirect: StravaAuthRedirect): Outcome<Unit, StravaAuthError> {
         val expected = store.get().pendingState
+        val isWebSession = redirect.state == StartStravaAuthUseCase.WEB_SESSION_STATE
         return when {
-            expected == null -> StravaAuthError.NOT_STARTED.asFailure()
-            !expected.matches(redirect.state) -> StravaAuthError.STATE_MISMATCH.asFailure()
+            expected == null && !isWebSession -> StravaAuthError.NOT_STARTED.asFailure()
+            !isWebSession && !expected.orEmpty().matches(redirect.state) -> StravaAuthError.STATE_MISMATCH.asFailure()
             else -> {
                 // The state is single use, whatever the outcome.
                 store.update { it.copy(pendingState = null) }
-                finish(redirect)
+                finish(redirect, isWebSession)
             }
         }
     }
 
-    private suspend fun finish(redirect: StravaAuthRedirect): Outcome<Unit, StravaAuthError> {
+    private suspend fun finish(redirect: StravaAuthRedirect, isWebSession: Boolean): Outcome<Unit, StravaAuthError> {
         val code = redirect.code
         return when {
             redirect.error != null || code.isNullOrBlank() -> StravaAuthError.DENIED.asFailure()
-            !redirect.scope.grants(StravaConfig.SCOPE) -> StravaAuthError.MISSING_SCOPE.asFailure()
+            !isWebSession && !redirect.scope.grants(StravaConfig.SCOPE) -> StravaAuthError.MISSING_SCOPE.asFailure()
             else -> when (val result = api.exchangeCode(code)) {
                 is Outcome.Success -> {
                     store.update { it.copy(tokens = result.value.tokens, athleteName = result.value.athleteName) }
@@ -180,7 +170,10 @@ public class CheckStravaConnectionUseCase(
     private val getAccessToken: GetStravaAccessTokenUseCase,
 ) {
     public suspend operator fun invoke() {
-        if (store.get().tokens != null) getAccessToken(forceRefresh = true)
+        val tokens = store.get().tokens ?: return
+        // WebSession cookies cannot be refreshed via OAuth; skip forced refresh on startup.
+        if (tokens.refreshToken == StartStravaAuthUseCase.WEB_SESSION_STATE) return
+        getAccessToken(forceRefresh = true)
     }
 }
 
