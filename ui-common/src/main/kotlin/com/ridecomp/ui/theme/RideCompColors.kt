@@ -58,6 +58,7 @@ data class RideCompColors(
     /** Offline map palette (13-UI-SCREENS #7, #16): dark land, muted roads, so the route stands out. */
     val map: MapColors,
     val isDark: Boolean,
+    val isAmoled: Boolean = false,
 )
 
 /** Colors of the offline map style; the route uses `accent`, the ridden track `track`. */
@@ -140,6 +141,18 @@ private object Palette {
     val GradeHardLight = Color(0xFFD25E00)
     val GradeSteepLight = Color(0xFFC8431A)
     val GradeExtremeLight = Color(0xFF8C2410)
+
+    // AMOLED pure-black accents: subtle dividers, raised controls, and deep tints on #000000.
+    val DividerAmoled = Color(0xFF222222)
+    val SurfaceRaisedAmoled = Color(0xFF121212)
+    val AccentTintAmoled = Color(0xFF140B04)
+    val OkTintAmoled = Color(0xFF06140C)
+    val WarnTintAmoled = Color(0xFF120E00)
+    val MapWaterAmoled = Color(0xFF06111C)
+    val MapParkAmoled = Color(0xFF0B140F)
+    val MapBuildingAmoled = Color(0xFF101014)
+    val MapRoadMinorAmoled = Color(0xFF2E2E36)
+    val MapRoadMajorAmoled = Color(0xFF4C4C55)
 }
 
 private val GradeBandColors = persistentListOf(
@@ -165,6 +178,15 @@ private val DarkMapColors = MapColors(
     building = Palette.MapBuilding,
     roadMinor = Palette.MapRoadMinor,
     roadMajor = Palette.MapRoadMajor,
+)
+
+private val AmoledMapColors = MapColors(
+    land = Palette.Black,
+    water = Palette.MapWaterAmoled,
+    park = Palette.MapParkAmoled,
+    building = Palette.MapBuildingAmoled,
+    roadMinor = Palette.MapRoadMinorAmoled,
+    roadMajor = Palette.MapRoadMajorAmoled,
 )
 
 private val LightMapColors = MapColors(
@@ -228,6 +250,22 @@ val DarkRideCompColors = RideCompColors(
     gradeBands = GradeBandColors,
     map = DarkMapColors,
     isDark = true,
+    isAmoled = false,
+)
+
+/** Pure-black AMOLED theme: `#000000` background, cards, nav bar and map land with subtle thin borders. */
+val AmoledRideCompColors = DarkRideCompColors.copy(
+    bg = Palette.Black,
+    surface = Palette.Black,
+    surfaceAlt = Palette.Black,
+    surfaceRaised = Palette.SurfaceRaisedAmoled,
+    divider = Palette.DividerAmoled,
+    accentTint = Palette.AccentTintAmoled,
+    okTint = Palette.OkTintAmoled,
+    warnTint = Palette.WarnTintAmoled,
+    map = AmoledMapColors,
+    isDark = true,
+    isAmoled = true,
 )
 
 /**

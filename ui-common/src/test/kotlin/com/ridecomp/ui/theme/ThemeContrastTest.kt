@@ -13,7 +13,11 @@ import kotlin.test.assertTrue
  * make something unreadable.
  */
 class ThemeContrastTest {
-    private val themes = mapOf("dark" to DarkRideCompColors, "light" to LightRideCompColors)
+    private val themes = mapOf(
+        "dark" to DarkRideCompColors,
+        "amoled" to AmoledRideCompColors,
+        "light" to LightRideCompColors,
+    )
 
     private fun RideCompColors.surfaces() = mapOf("bg" to bg, "surface" to surface, "surfaceAlt" to surfaceAlt)
 

@@ -12,9 +12,10 @@ import java.time.ZoneOffset
 
 public enum class Sex { MALE, FEMALE }
 
-/** App colors (T11.9, D-110): dark, light, or following the phone. Dark by default so nothing changes. */
+/** App colors (T11.9, D-110): dark, AMOLED pure black, light, or following the phone. Dark by default. */
 public enum class AppTheme {
     DARK,
+    AMOLED,
     LIGHT,
     SYSTEM,
     ;

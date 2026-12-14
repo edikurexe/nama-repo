@@ -14,6 +14,7 @@ import com.ridecomp.app.navigation.IncomingGpx
 import com.ridecomp.app.navigation.IncomingStravaAuth
 import com.ridecomp.app.navigation.IncomingWidget
 import com.ridecomp.app.widget.RideCompWidget
+import com.ridecomp.core.model.AppTheme
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.MapPackDownloads
 import com.ridecomp.core.usecase.ObserveAppThemeUseCase
@@ -42,7 +43,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // The cached theme colors the window and bars before the first frame (T11.9, D-126).
         val theme = ThemeCache.read(this)
-        applyWindowTheme(isDark(theme))
+        applyWindowTheme(isDark = isDark(theme), isAmoled = theme == AppTheme.AMOLED)
         if (savedInstanceState == null) {
             IncomingGpx.offer(intent)
             IncomingStravaAuth.offer(intent)

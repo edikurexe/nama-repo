@@ -11,7 +11,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalConfiguration
 
 /** Theme choice offered in settings (02-DESIGN §4.1). */
-enum class ThemeMode { DARK, LIGHT, SYSTEM }
+enum class ThemeMode { DARK, AMOLED, LIGHT, SYSTEM }
 
 /**
  * Root theme: provides RideComp tokens and a matching Material 3 color scheme. The width class comes from the
@@ -24,12 +24,12 @@ fun RideCompTheme(
     widthClass: WindowWidthClass = WindowWidthClass.fromWidthDp(LocalConfiguration.current.screenWidthDp),
     content: @Composable () -> Unit,
 ) {
-    val isDark = when (themeMode) {
-        ThemeMode.DARK -> true
-        ThemeMode.LIGHT -> false
-        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+    val colors = when (themeMode) {
+        ThemeMode.DARK -> DarkRideCompColors
+        ThemeMode.AMOLED -> AmoledRideCompColors
+        ThemeMode.LIGHT -> LightRideCompColors
+        ThemeMode.SYSTEM -> if (isSystemInDarkTheme()) DarkRideCompColors else LightRideCompColors
     }
-    val colors = if (isDark) DarkRideCompColors else LightRideCompColors
     CompositionLocalProvider(
         LocalRideCompColors provides colors,
         LocalRideCompTypography provides RideCompTypography(),

@@ -66,11 +66,12 @@ fun ThemeChooser(selected: AppTheme, onSelect: (AppTheme) -> Unit, modifier: Mod
     }
 }
 
-private val THEMES = listOf(AppTheme.DARK, AppTheme.LIGHT, AppTheme.SYSTEM)
+private val THEMES = listOf(AppTheme.DARK, AppTheme.AMOLED, AppTheme.LIGHT, AppTheme.SYSTEM)
 
 @StringRes
 internal fun AppTheme.nameRes(): Int = when (this) {
     AppTheme.DARK -> R.string.display_theme_dark
+    AppTheme.AMOLED -> R.string.display_theme_amoled
     AppTheme.LIGHT -> R.string.display_theme_light
     AppTheme.SYSTEM -> R.string.display_theme_system
 }
@@ -78,6 +79,7 @@ internal fun AppTheme.nameRes(): Int = when (this) {
 @StringRes
 private fun AppTheme.hintRes(): Int = when (this) {
     AppTheme.DARK -> R.string.display_theme_dark_hint
+    AppTheme.AMOLED -> R.string.display_theme_amoled_hint
     AppTheme.LIGHT -> R.string.display_theme_light_hint
     AppTheme.SYSTEM -> R.string.display_theme_system_hint
 }

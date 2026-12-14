@@ -1,5 +1,6 @@
 package com.ridecomp.ui.component
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
@@ -39,10 +40,13 @@ fun RideCompDialog(
     content: (@Composable () -> Unit)? = null,
 ) {
     val colors = RideCompTheme.colors
+    val shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard)
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        modifier = modifier,
-        shape = RoundedCornerShape(RideCompDimens.cornerRadiusCard),
+        modifier = modifier.then(
+            if (colors.isAmoled) Modifier.border(RideCompDimens.borderThin, colors.divider, shape) else Modifier,
+        ),
+        shape = shape,
         containerColor = colors.surface,
         title = {
             Column {

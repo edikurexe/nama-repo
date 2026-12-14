@@ -302,5 +302,10 @@ class SettingsViewModelsTest {
 
         assertEquals(AppTheme.LIGHT, settings.theme.value)
         assertEquals(AppTheme.LIGHT, viewModel.uiState.value)
+
+        viewModel.onEvent(AppTheme.AMOLED)
+
+        assertEquals(AppTheme.AMOLED, settings.theme.value)
+        assertEquals(AppTheme.AMOLED, viewModel.uiState.value)
     }
 }

@@ -130,8 +130,12 @@ private fun <T> OptionChip(
             .clip(shape)
             .background(if (isSelected) colors.accentTint else colors.surface)
             .border(
-                width = RideCompDimens.borderSelected,
-                color = if (isSelected) colors.accent else colors.surface,
+                width = if (isSelected) RideCompDimens.borderSelected else RideCompDimens.borderThin,
+                color = when {
+                    isSelected -> colors.accent
+                    colors.isAmoled -> colors.divider
+                    else -> colors.surface
+                },
                 shape = shape,
             )
             .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(choice.value) }

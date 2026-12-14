@@ -102,7 +102,7 @@ fun BigButton(
         enabled = isEnabled,
         modifier = modifier.fillMaxWidth().heightIn(min = size.height),
         shape = RoundedCornerShape(if (isLarge) RideCompDimens.cornerRadiusHero else RideCompDimens.cornerRadiusButton),
-        border = look.border?.let { BorderStroke(RideCompDimens.borderSelected, it) },
+        border = look.border?.let { BorderStroke(look.borderWidth, it) },
         // Compact buttons sit side by side: less padding so the label stays on one line.
         contentPadding = if (size == BigButtonSize.COMPACT) {
             PaddingValues(horizontal = RideCompDimens.spacingSm)
@@ -164,11 +164,21 @@ fun IconSquareButton(
     }
 }
 
-private data class ButtonLook(val container: Color, val content: Color, val border: Color? = null)
+private data class ButtonLook(
+    val container: Color,
+    val content: Color,
+    val border: Color? = null,
+    val borderWidth: Dp = RideCompDimens.borderSelected,
+)
 
 private fun BigButtonStyle.look(colors: RideCompColors): ButtonLook = when (this) {
     BigButtonStyle.PRIMARY -> ButtonLook(colors.accent, colors.onAccent)
-    BigButtonStyle.SECONDARY -> ButtonLook(colors.surface, colors.textPrimary)
+    BigButtonStyle.SECONDARY -> ButtonLook(
+        container = colors.surface,
+        content = colors.textPrimary,
+        border = if (colors.isAmoled) colors.divider else null,
+        borderWidth = RideCompDimens.borderThin,
+    )
     BigButtonStyle.OUTLINE -> ButtonLook(Color.Transparent, colors.textPrimary, colors.textPrimary)
     BigButtonStyle.DANGER -> ButtonLook(colors.danger, colors.onDanger)
     BigButtonStyle.DANGER_OUTLINE -> ButtonLook(Color.Transparent, colors.danger, colors.danger)

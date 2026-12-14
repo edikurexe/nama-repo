@@ -428,6 +428,8 @@
     <string name="display_theme">Tema</string>
     <string name="display_theme_dark">Gelap</string>
     <string name="display_theme_dark_hint">Nyaman di mata dan hemat baterai di malam hari dan layar AMOLED.</string>
+    <string name="display_theme_amoled">AMOLED</string>
+    <string name="display_theme_amoled_hint">Hitam pekat murni di latar dan kartu dengan garis tipis untuk hemat baterai maksimal di layar AMOLED.</string>
     <string name="display_theme_light">Terang</string>
     <string name="display_theme_light_hint">Sering lebih mudah dibaca di bawah terik matahari.</string>
     <string name="display_theme_system">Ikuti HP</string>
