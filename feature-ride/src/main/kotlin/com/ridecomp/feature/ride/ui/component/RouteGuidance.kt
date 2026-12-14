@@ -28,6 +28,7 @@ import com.ridecomp.core.engine.route.ClimbStatus
 import com.ridecomp.core.engine.route.NextClimb
 import com.ridecomp.core.engine.route.RouteClimb
 import com.ridecomp.core.engine.route.RouteProgress
+import com.ridecomp.core.engine.route.RouteTrackerConfig
 import com.ridecomp.core.engine.route.TurnDirection
 import com.ridecomp.core.engine.route.TurnSeverity
 import com.ridecomp.core.engine.route.UpcomingTurn
@@ -128,7 +129,7 @@ private fun ClimbAheadBanner(next: NextClimb, formatter: UnitFormatter) {
             formatter.elevationUnit,
             formatter.distance(next.climb.lengthM),
             formatter.distanceUnit,
-            formatter.grade(next.climb.avgGradePercent),
+            formatter.gradeWithUnit(next.climb.avgGradePercent),
         ),
     )
 }
@@ -143,6 +144,7 @@ fun ClimbPage(
     currentGradePercent: Double?,
     formatter: UnitFormatter,
     modifier: Modifier = Modifier,
+    upcomingGradePercent: Double? = null,
 ) {
     val colors = RideCompTheme.colors
     val divider = if (colors.isDark) RideCompDimens.dividerThickness else RideCompDimens.dividerThicknessLight
@@ -168,12 +170,13 @@ fun ClimbPage(
             DataField(
                 label = stringResource(R.string.metric_grade),
                 value = formatter.grade(currentGradePercent),
-                tag = stringResource(R.string.ride_climb_avg_left, formatter.grade(climb.remainingAvgGradePercent)),
+                unit = formatter.gradeUnitSymbol,
+                tag = stringResource(R.string.ride_climb_avg_left, formatter.gradeWithUnit(climb.remainingAvgGradePercent)),
                 valueColor = gradeBandColor(currentGradePercent, GRADE_BANDS),
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
-        ClimbProfilePanel(climb, formatter, Modifier.fillMaxWidth().weight(CLIMB_PROFILE_WEIGHT))
+        ClimbProfilePanel(climb, formatter, upcomingGradePercent, Modifier.fillMaxWidth().weight(CLIMB_PROFILE_WEIGHT))
     }
 }
 
@@ -181,14 +184,19 @@ private const val CLIMB_HERO_WEIGHT = 1.4f
 private const val CLIMB_PROFILE_WEIGHT = 1.6f
 
 @Composable
-private fun ClimbProfilePanel(climb: ClimbStatus, formatter: UnitFormatter, modifier: Modifier) {
+private fun ClimbProfilePanel(
+    climb: ClimbStatus,
+    formatter: UnitFormatter,
+    upcomingGradePercent: Double?,
+    modifier: Modifier,
+) {
     val profile = remember(climb.climb) { climb.climb.displayProfile() }
     val grades = remember(profile) { profile.gradesPercent.toImmutableList() }
     val summary = stringResource(
         R.string.ride_climb_summary,
         formatter.distance(climb.climb.lengthM),
         formatter.distanceUnit,
-        formatter.grade(climb.climb.avgGradePercent),
+        formatter.gradeWithUnit(climb.climb.avgGradePercent),
         formatter.elevation(climb.climb.gainM),
         formatter.elevationUnit,
     )
@@ -206,6 +214,7 @@ private fun ClimbProfilePanel(climb: ClimbStatus, formatter: UnitFormatter, modi
             )
             Text(text = summary, style = RideCompTheme.typography.dataLabel, color = RideCompTheme.colors.textSecondary)
         }
+        upcomingGradePercent?.let { UpcomingGradeInfo(it, formatter) }
         GradeProfile(
             title = stringResource(
                 R.string.ride_climb_section,
@@ -216,11 +225,30 @@ private fun ClimbProfilePanel(climb: ClimbStatus, formatter: UnitFormatter, modi
             bandUpperBoundsPercent = GRADE_BANDS,
             summary = stringResource(
                 R.string.ride_climb_profile_description,
-                formatter.grade(climb.climb.avgGradePercent),
+                formatter.gradeWithUnit(climb.climb.avgGradePercent),
             ),
             markerFraction = climb.progressFraction,
+            formatLabel = formatter::grade,
         )
     }
+}
+
+/** Predicted slope over the next ~200 m of the GPX route, coloured by grade band on climbs. */
+@Composable
+fun UpcomingGradeInfo(upcomingGradePercent: Double, formatter: UnitFormatter, modifier: Modifier = Modifier) {
+    val color = upcomingGradePercent.takeIf { it > 0.0 }?.let { gradeBandColor(it, GRADE_BANDS) }
+        ?: RideCompTheme.colors.textPrimary
+    Text(
+        text = stringResource(
+            R.string.ride_grade_ahead_summary,
+            formatter.shortDistance(RouteTrackerConfig.UPCOMING_GRADE_WINDOW_M),
+            formatter.elevationUnit,
+            formatter.gradeWithUnit(upcomingGradePercent),
+        ),
+        style = RideCompTheme.typography.bodyStrong,
+        color = color,
+        modifier = modifier,
+    )
 }
 
 /** "Next climb: 3.4 km away" shown outside climbs (§6.2). */

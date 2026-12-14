@@ -1,5 +1,6 @@
 package com.ridecomp.core.engine.route
 
+import com.ridecomp.core.config.ElevationConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.geo.AlongRoute
 import com.ridecomp.core.model.LocationFix
@@ -29,6 +30,12 @@ public object RouteTrackerConfig {
 
     /** A route needs two points to be followed. */
     public const val MIN_POINTS: Int = 2
+
+    /** Look-ahead distance along the route for predicted upcoming grade. */
+    public const val UPCOMING_GRADE_WINDOW_M: Double = 200.0
+
+    /** Minimum remaining route span required to compute a stable upcoming grade. */
+    public const val UPCOMING_GRADE_MIN_SPAN_M: Double = 30.0
 }
 
 /** Off/back-on route changes, logged as ride events and alerted (T3.7). */
@@ -44,6 +51,8 @@ public data class RouteProgress(
     val etaMs: Long?,
     /** Climbing still ahead (hysteresis), null when the route has no elevation. */
     val remainingAscentM: Double?,
+    /** Predicted grade over the next ~200 m of the route; null off route, near the finish, or without elevation. */
+    val upcomingGradePercent: Double? = null,
     val event: RouteEvent? = null,
     /** Next turn ahead, hidden while off route (12-FEATURE-SPECS §7.2). */
     val nextTurn: UpcomingTurn? = null,
@@ -88,6 +97,7 @@ public class RouteTracker(private val points: List<RoutePoint>) {
             etaMs = avgSpeedMps.takeIf { it >= RouteTrackerConfig.MIN_ETA_SPEED_MPS }
                 ?.let { (remaining / it * Units.MS_PER_SECOND).toLong() },
             remainingAscentM = ascentAfter?.let { it[indexAt(progressM)] },
+            upcomingGradePercent = if (isOff) null else upcomingGradePercent(progressM),
             event = event,
         )
     }
@@ -171,6 +181,44 @@ public class RouteTracker(private val points: List<RoutePoint>) {
             if (points[mid].cumDistanceM <= distanceM) low = mid else high = mid - 1
         }
         return low
+    }
+
+    /** Predicted grade over the next [RouteTrackerConfig.UPCOMING_GRADE_WINDOW_M] along the route. */
+    private fun upcomingGradePercent(distanceAlongM: Double): Double? {
+        if (ascentAfter == null) return null
+        val targetDist = (distanceAlongM + RouteTrackerConfig.UPCOMING_GRADE_WINDOW_M).coerceAtMost(total)
+        val span = targetDist - distanceAlongM
+        if (span < RouteTrackerConfig.UPCOMING_GRADE_MIN_SPAN_M) return null
+        val startAlt = elevationAt(distanceAlongM) ?: return null
+        val endAlt = elevationAt(targetDist) ?: return null
+        val grade = (endAlt - startAlt) / span * Units.PERCENT
+        return grade.coerceIn(-ElevationConfig.GRADE_LIMIT_PERCENT, ElevationConfig.GRADE_LIMIT_PERCENT)
+    }
+
+    /** Linearly interpolated route elevation at [distanceM], bridging any points missing `<ele>`. */
+    private fun elevationAt(distanceM: Double): Double? {
+        val idx = indexAt(distanceM)
+        var beforeIdx = idx
+        while (beforeIdx >= 0 && points[beforeIdx].elevationM == null) beforeIdx--
+        var afterIdx = (idx + 1).coerceAtMost(points.lastIndex)
+        while (afterIdx < points.size && points[afterIdx].elevationM == null) afterIdx++
+        val before = points.getOrNull(beforeIdx)
+        val after = points.getOrNull(afterIdx)
+        val beforeEle = before?.elevationM
+        val afterEle = after?.elevationM
+        return when {
+            before == null || beforeEle == null -> afterEle
+            after == null || afterEle == null || beforeIdx == afterIdx -> beforeEle
+            else -> {
+                val span = after.cumDistanceM - before.cumDistanceM
+                if (span <= 0.0) {
+                    beforeEle
+                } else {
+                    val fraction = ((distanceM - before.cumDistanceM) / span).coerceIn(0.0, 1.0)
+                    beforeEle + (afterEle - beforeEle) * fraction
+                }
+            }
+        }
     }
 
     private companion object {

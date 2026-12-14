@@ -80,6 +80,7 @@ import com.ridecomp.feature.ride.ui.component.SessionTargetBar
 import com.ridecomp.feature.ride.ui.component.SosButton
 import com.ridecomp.feature.ride.ui.component.TrainerAction
 import com.ridecomp.feature.ride.ui.component.TrainerBar
+import com.ridecomp.feature.ride.ui.component.UpcomingGradeInfo
 import com.ridecomp.feature.ride.ui.component.rememberMetricUnitLabels
 import com.ridecomp.feature.ride.viewmodel.RideEffect
 import com.ridecomp.feature.ride.viewmodel.RideViewModel
@@ -132,7 +133,9 @@ fun RideRoute(
             RideEffect.Close -> onClosed()
         }
     }
-    val formatter = remember(settings.unitSystem) { UnitFormatter(settings.unitSystem) }
+    val formatter = remember(settings.unitSystem, settings.gradeUnit) {
+        UnitFormatter(settings.unitSystem, gradeUnit = settings.gradeUnit)
+    }
     var interaction by remember { mutableIntStateOf(0) }
     val current = live.value
     RideScreenModeEffect(
@@ -281,7 +284,12 @@ private fun DataPageContent(
     // On a climb the climb page replaces the grid (13-UI-SCREENS #8, 12-FEATURE-SPECS §6.2).
     val climb = live.value.route?.climb.takeIf { showsProfile }
     if (climb != null) {
-        ClimbPage(climb, live.value.elevation.gradePercent, formatter)
+        ClimbPage(
+            climb = climb,
+            currentGradePercent = live.value.elevation.gradePercent,
+            formatter = formatter,
+            upcomingGradePercent = live.value.route?.upcomingGradePercent,
+        )
         return
     }
     val sensorsInUse = live.value.sensors.snapshot.states.keys
@@ -312,6 +320,9 @@ private fun DataPageContent(
 @Composable
 private fun ClimbSection(route: RouteView, live: State<LiveRide>, formatter: UnitFormatter) {
     val progress = live.value.route
+    progress?.upcomingGradePercent?.let {
+        UpcomingGradeInfo(it, formatter, modifier = Modifier.padding(horizontal = RideCompDimens.spacingS))
+    }
     progress?.nextClimb?.let { NextClimbInfo(it, formatter) }
     RouteProfile(route, live)
 }

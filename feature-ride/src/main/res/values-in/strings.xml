@@ -66,6 +66,7 @@
     <string name="metric_ascent">Tanjakan</string>
     <string name="metric_descent">Turunan</string>
     <string name="metric_grade">Grade</string>
+    <string name="metric_grade_ahead">Gradien depan</string>
     <string name="metric_heart_rate">HR</string>
     <string name="metric_cadence">Cadence</string>
     <string name="metric_power_3s">Power 3d</string>
@@ -182,9 +183,10 @@
     <string name="ride_turn_sharp_left">Belok kiri tajam</string>
     <string name="ride_turn_sharp_right">Belok kanan tajam</string>
     <string name="ride_turn_uturn">Putar balik</string>
-    <string name="ride_climb_ahead">Tanjakan dimulai %1$s %2$s lagi · %3$s %4$s · %5$s%%</string>
-    <string name="ride_climb_profile_description">Profil tanjakan per grade, rata-rata %1$s%%</string>
+    <string name="ride_climb_ahead">Tanjakan dimulai %1$s %2$s lagi · %3$s %4$s · %5$s</string>
+    <string name="ride_climb_profile_description">Profil tanjakan per grade, rata-rata %1$s</string>
     <string name="ride_next_climb">Tanjakan berikutnya (%1$d dari %2$d): %3$s %4$s lagi</string>
+    <string name="ride_grade_ahead_summary">Depan %1$s %2$s: %3$s</string>
     <string name="ride_tag_lost">terputus</string>
     <string name="ride_tag_estimate">EST</string>
     <string name="ride_tag_stopped">berhenti</string>
@@ -285,9 +287,9 @@
     <string name="ride_climb_hero">Tanjakan %1$d / %2$d</string>
     <string name="ride_climb_hero_tag">sisa jarak · %1$s</string>
     <string name="ride_climb_gain_left">Sisa gain</string>
-    <string name="ride_climb_avg_left">avg sisa %1$s%%</string>
+    <string name="ride_climb_avg_left">avg sisa %1$s</string>
     <string name="ride_climb_profile">Profil tanjakan</string>
-    <string name="ride_climb_summary">%1$s %2$s · %3$s%% · ↑ %4$s %5$s</string>
+    <string name="ride_climb_summary">%1$s %2$s · %3$s · ↑ %4$s %5$s</string>
     <string name="ride_climb_section">per %1$s %2$s</string>
     <string name="ride_map_follow">Ikuti posisi</string>
     <!-- Segmen live (T4.3) -->

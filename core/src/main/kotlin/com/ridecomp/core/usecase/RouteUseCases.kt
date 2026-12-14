@@ -1,5 +1,10 @@
 package com.ridecomp.core.usecase
 
+import com.ridecomp.core.config.DemConfig
+import com.ridecomp.core.engine.geo.GeoMath
+import com.ridecomp.core.engine.metrics.DemAnchor
+import com.ridecomp.core.engine.metrics.DemElevationCorrector
+import com.ridecomp.core.engine.metrics.ResolvedDemPoint
 import com.ridecomp.core.engine.route.ClimbDetector
 import com.ridecomp.core.engine.route.GpxError
 import com.ridecomp.core.engine.route.GpxParser
@@ -14,6 +19,8 @@ import com.ridecomp.core.engine.route.TurnDetector
 import com.ridecomp.core.repository.RouteRepository
 import com.ridecomp.core.source.Clock
 import com.ridecomp.core.source.DispatcherProvider
+import com.ridecomp.core.source.ElevationDemSource
+import com.ridecomp.core.source.ElevationQueryPoint
 import com.ridecomp.core.source.GpxDocumentSource
 import com.ridecomp.core.util.Outcome
 import com.ridecomp.core.util.asFailure
@@ -31,6 +38,7 @@ public class ImportGpxUseCase(
     private val routes: RouteRepository,
     private val clock: Clock,
     private val dispatchers: DispatcherProvider,
+    private val demSource: ElevationDemSource? = null,
 ) {
     public suspend operator fun invoke(uri: String, fallbackName: String): Outcome<Long, GpxError> =
         withContext(dispatchers.io) {
@@ -47,14 +55,64 @@ public class ImportGpxUseCase(
                 is Outcome.Success -> {
                     val label = documents.displayName(uri)
                     val name = parsed.value.name ?: label?.substringBeforeLast('.')?.ifBlank { null } ?: fallbackName
-                    // Simplification and detection are CPU work.
-                    val route = withContext(dispatchers.default) {
-                        RouteBuilder.build(parsed.value.points, name, label, clock.nowMs()).withDetections()
+                    val built = withContext(dispatchers.default) {
+                        RouteBuilder.build(parsed.value.points, name, label, clock.nowMs())
                     }
+                    val enriched = if (!built.hasElevation && demSource != null) {
+                        enrichElevationWithDem(built, demSource)
+                    } else {
+                        built
+                    }
+                    // Climb and turn detection are CPU work.
+                    val route = withContext(dispatchers.default) { enriched.withDetections() }
                     routes.save(route).asSuccess()
                 }
             }
         }
+
+    /**
+     * Fills missing `<ele>` data on imported GPX routes from Open-Meteo DEM so climb detection and
+     * upcoming grade predictions work. Falls back cleanly to [route] unchanged when offline or invalid.
+     */
+    private suspend fun enrichElevationWithDem(route: NewRoute, dem: ElevationDemSource): NewRoute {
+        val rawAnchors = route.points.mapNotNull { point ->
+            if (GeoMath.isValidCoordinate(point.latDeg, point.lonDeg)) {
+                DemAnchor(point.cumDistanceM, point.latDeg, point.lonDeg)
+            } else {
+                null
+            }
+        }
+        val anchors = DemElevationCorrector.selectAnchors(rawAnchors)
+        if (anchors.size < MIN_DEM_ANCHORS) return route
+        val resolved = fetchDemPoints(anchors, dem)
+        if (resolved.size < MIN_DEM_ANCHORS) return route
+        return withContext(dispatchers.default) {
+            val points = route.points.map { point ->
+                point.copy(elevationM = DemElevationCorrector.interpolate(point.cumDistanceM, resolved))
+            }
+            route.copy(points = points, ascentM = RouteBuilder.ascent(points.mapNotNull { it.elevationM }))
+        }
+    }
+
+    private suspend fun fetchDemPoints(anchors: List<DemAnchor>, dem: ElevationDemSource): List<ResolvedDemPoint> {
+        val resolved = ArrayList<ResolvedDemPoint>(anchors.size)
+        for (batch in anchors.chunked(DemConfig.MAX_BATCH_SIZE)) {
+            val query = batch.map { ElevationQueryPoint(it.latDeg, it.lonDeg) }
+            val reply = dem.elevationsM(query)
+            if (reply !is Outcome.Success) return emptyList()
+            for (index in batch.indices) {
+                val elevation = reply.value.getOrNull(index) ?: continue
+                val isValid = elevation.isFinite() &&
+                    elevation in DemConfig.MIN_VALID_ELEVATION_M..DemConfig.MAX_VALID_ELEVATION_M
+                if (isValid) resolved += ResolvedDemPoint(batch[index].distanceM, elevation)
+            }
+        }
+        return resolved
+    }
+
+    private companion object {
+        const val MIN_DEM_ANCHORS = 2
+    }
 }
 
 public class ObserveRoutesUseCase(private val routes: RouteRepository) {

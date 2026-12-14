@@ -39,13 +39,15 @@ fun GradeProfile(
     modifier: Modifier = Modifier,
     /** Position on the climb, 0..1; null for none. */
     markerFraction: Double? = null,
+    /** Formats each bar's grade number (defaults to whole percent). */
+    formatLabel: (Double) -> String = { it.roundToInt().toString() },
 ) {
     val colors = RideCompTheme.colors
     val labelStyle = RideCompTheme.typography.dataLabel.copy(color = colors.textPrimary)
     val measurer = rememberTextMeasurer()
     // Measured once per climb: the canvas redraws every second as the position marker moves.
-    val labels = remember(gradesPercent, labelStyle, measurer) {
-        gradesPercent.map { measurer.measure(it.roundToInt().toString(), labelStyle) }
+    val labels = remember(gradesPercent, labelStyle, measurer, formatLabel) {
+        gradesPercent.map { measurer.measure(formatLabel(it), labelStyle) }
     }
     val labelHeight = remember(labelStyle, measurer) {
         measurer.measure(SAMPLE_LABEL, labelStyle).size.height.toFloat()

@@ -10,6 +10,7 @@ import com.ridecomp.core.engine.route.PolylineSimplifier
 import com.ridecomp.core.engine.route.Route
 import com.ridecomp.core.engine.route.RouteClimb
 import com.ridecomp.core.engine.route.RoutePoint
+import com.ridecomp.core.model.GradeUnit
 import com.ridecomp.core.model.UnitSystem
 import com.ridecomp.core.source.DispatcherProvider
 import com.ridecomp.core.usecase.CreateSegmentFromClimbUseCase
@@ -136,6 +137,7 @@ data class RouteDetailUiState(
     val mapRegions: ImmutableList<String> = persistentListOf(),
     val isAreaOffline: Boolean = false,
     val unitSystem: UnitSystem = UnitSystem.METRIC,
+    val gradeUnit: GradeUnit = GradeUnit.PERCENT,
     /** Climbs already turned into a segment on this screen ("Jadikan segmen", T4.2). */
     val segmentClimbs: ImmutableSet<Int> = persistentSetOf(),
 )
@@ -176,7 +178,14 @@ class RouteDetailViewModel(
         viewModelScope.launch {
             combine(useCases.observeRoute(routeId), useCases.observeSettings()) { route, settings -> route to settings }
                 .collect { (route, settings) ->
-                    updateState { copy(route = route, isMissing = route == null, unitSystem = settings.unitSystem) }
+                    updateState {
+                        copy(
+                            route = route,
+                            isMissing = route == null,
+                            unitSystem = settings.unitSystem,
+                            gradeUnit = settings.gradeUnit,
+                        )
+                    }
                 }
         }
         viewModelScope.launch {

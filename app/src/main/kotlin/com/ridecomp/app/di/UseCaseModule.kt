@@ -257,7 +257,7 @@ val useCaseModule = module {
     factory { RestartAfterRestoreUseCase(get()) }
     factory { SuggestBackupFileNameUseCase(get(), get()) }
     factory { ObserveLastBackupUseCase(get()) }
-    factory { ImportGpxUseCase(get(), get(), get(), get()) }
+    factory { ImportGpxUseCase(get(), get(), get(), get(), get()) }
     factory { ObserveRoutesUseCase(get()) }
     factory { ObserveRouteUseCase(get()) }
     factory { GetRoutePointsUseCase(get()) }

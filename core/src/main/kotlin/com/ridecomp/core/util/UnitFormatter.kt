@@ -1,9 +1,11 @@
 package com.ridecomp.core.util
 
 import com.ridecomp.core.config.Units
+import com.ridecomp.core.model.GradeUnit
 import com.ridecomp.core.model.UnitSystem
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.atan
 import kotlin.math.roundToInt
 
 /**
@@ -11,10 +13,15 @@ import kotlin.math.roundToInt
  * CLAUDE.md). Missing values become [NO_VALUE] — never "0" (02-DESIGN §3.4). Shared by the ride screen,
  * history and the foreground notification.
  */
-public class UnitFormatter(private val unitSystem: UnitSystem, private val locale: Locale = Locale.getDefault()) {
+public class UnitFormatter(
+    private val unitSystem: UnitSystem,
+    private val locale: Locale = Locale.getDefault(),
+    private val gradeUnit: GradeUnit = GradeUnit.PERCENT,
+) {
     public val speedUnit: String get() = if (isMetric) KMH else MPH
     public val distanceUnit: String get() = if (isMetric) KM else MI
     public val elevationUnit: String get() = if (isMetric) M else FT
+    public val gradeUnitSymbol: String get() = if (gradeUnit == GradeUnit.DEGREES) DEGREE_SIGN else PERCENT_SIGN
 
     private val isMetric: Boolean get() = unitSystem == UnitSystem.METRIC
 
@@ -36,9 +43,17 @@ public class UnitFormatter(private val unitSystem: UnitSystem, private val local
     /** Short distances (turn alerts) in whole m/ft, with [elevationUnit]. */
     public fun shortDistance(distanceM: Double?): String = elevation(distanceM)
 
-    /** Grade in whole percent (05-DATA-MODEL §3.5: shown with 0 decimals). */
-    public fun grade(gradePercent: Double?): String =
-        gradePercent?.takeIf { it.isFinite() }?.roundToInt()?.toString() ?: NO_VALUE
+    /** Grade in whole percent, or degrees with one decimal when [gradeUnit] is [GradeUnit.DEGREES]. */
+    public fun grade(gradePercent: Double?): String = gradePercent?.takeIf { it.isFinite() }?.let { percent ->
+        when (gradeUnit) {
+            GradeUnit.PERCENT -> percent.roundToInt().toString()
+            GradeUnit.DEGREES -> decimal(Math.toDegrees(atan(percent / Units.PERCENT)))
+        }
+    } ?: NO_VALUE
+
+    /** Formatted grade together with its unit symbol (`%` or `°`), or [NO_VALUE] when missing. */
+    public fun gradeWithUnit(gradePercent: Double?): String =
+        gradePercent?.takeIf { it.isFinite() }?.let { "${grade(it)}$gradeUnitSymbol" } ?: NO_VALUE
 
     /** A time difference with its sign ("−0:13" faster, "+0:08" slower); the sign carries the meaning. */
     public fun signedDuration(deltaMs: Long): String =
@@ -76,6 +91,7 @@ public class UnitFormatter(private val unitSystem: UnitSystem, private val local
         public const val M: String = "m"
         public const val FT: String = "ft"
         public const val PERCENT_SIGN: String = "%"
+        public const val DEGREE_SIGN: String = "°"
         public const val MINUS_SIGN: String = "\u2212"
         public const val PLUS_SIGN: String = "+"
         private const val ONE_DECIMAL = "%.1f"

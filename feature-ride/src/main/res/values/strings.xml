@@ -66,6 +66,7 @@
     <string name="metric_ascent">Ascent</string>
     <string name="metric_descent">Descent</string>
     <string name="metric_grade">Grade</string>
+    <string name="metric_grade_ahead">Grade ahead</string>
     <string name="metric_heart_rate">HR</string>
     <string name="metric_cadence">Cadence</string>
     <string name="metric_power_3s">Power 3s</string>
@@ -186,9 +187,10 @@
     <string name="ride_turn_sharp_left">Sharp left</string>
     <string name="ride_turn_sharp_right">Sharp right</string>
     <string name="ride_turn_uturn">U-turn</string>
-    <string name="ride_climb_ahead">Climb starts in %1$s %2$s · %3$s %4$s · %5$s%%</string>
-    <string name="ride_climb_profile_description">Climb profile by grade, %1$s%% average</string>
+    <string name="ride_climb_ahead">Climb starts in %1$s %2$s · %3$s %4$s · %5$s</string>
+    <string name="ride_climb_profile_description">Climb profile by grade, %1$s average</string>
     <string name="ride_next_climb">Next climb (%1$d of %2$d): %3$s %4$s away</string>
+    <string name="ride_grade_ahead_summary">Ahead %1$s %2$s: %3$s</string>
     <string name="ride_tag_lost">lost</string>
     <string name="ride_tag_estimate">EST</string>
     <string name="ride_tag_stopped">stopped</string>
@@ -289,9 +291,9 @@
     <string name="ride_climb_hero">Climb %1$d / %2$d</string>
     <string name="ride_climb_hero_tag">to go · %1$s</string>
     <string name="ride_climb_gain_left">Gain to go</string>
-    <string name="ride_climb_avg_left">avg to go %1$s%%</string>
+    <string name="ride_climb_avg_left">avg to go %1$s</string>
     <string name="ride_climb_profile">Climb profile</string>
-    <string name="ride_climb_summary">%1$s %2$s · %3$s%% · ↑ %4$s %5$s</string>
+    <string name="ride_climb_summary">%1$s %2$s · %3$s · ↑ %4$s %5$s</string>
     <string name="ride_climb_section">per %1$s %2$s</string>
     <string name="ride_map_follow">Follow position</string>
     <!-- Live segments (T4.3, 13-UI-SCREENS #17) -->

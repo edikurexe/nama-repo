@@ -1,5 +1,6 @@
 package com.ridecomp.core.util
 
+import com.ridecomp.core.model.GradeUnit
 import com.ridecomp.core.model.UnitSystem
 import java.util.Locale
 import kotlin.test.Test
@@ -48,9 +49,15 @@ class UnitFormatterTest {
     }
 
     @Test
-    fun `grade has no decimals`() {
+    fun `grade has no decimals in percent and one decimal in degrees`() {
         assertEquals("6", metric.grade(5.6))
         assertEquals("-3", metric.grade(-3.2))
+        assertEquals("6%", metric.gradeWithUnit(5.6))
+        val degrees = UnitFormatter(UnitSystem.METRIC, Locale.US, GradeUnit.DEGREES)
+        assertEquals("°", degrees.gradeUnitSymbol)
+        assertEquals("5.7", degrees.grade(10.0))
+        assertEquals("5.7°", degrees.gradeWithUnit(10.0))
+        assertEquals("--", degrees.gradeWithUnit(null))
     }
 
     @Test

@@ -57,6 +57,9 @@
     <string name="ride_settings_units">Satuan</string>
     <string name="ride_settings_metric">Metrik (km, m)</string>
     <string name="ride_settings_imperial">Imperial (mi, ft)</string>
+    <string name="ride_settings_grade_unit">Satuan gradien</string>
+    <string name="ride_settings_grade_percent">Persen (%)</string>
+    <string name="ride_settings_grade_degrees">Derajat (°)</string>
 
     <string name="onboarding_next">Lanjut</string>
     <string name="onboarding_location_title">Lokasi</string>

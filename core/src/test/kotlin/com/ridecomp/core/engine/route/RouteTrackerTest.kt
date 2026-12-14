@@ -105,6 +105,19 @@ class RouteTrackerTest {
         assertNull(RouteTracker(northLine(3)).update(0.0, 0.0, 5.0, 0, 5.0).remainingAscentM)
     }
 
+    @Test
+    fun `upcoming grade predicts slope over the next 200 m along the route`() {
+        // ~111.2 m per step, +10 m elevation per step -> ~9.0% uphill until point 10, then flat.
+        val tracker = RouteTracker(northLine(21) { if (it <= 10) 100.0 + it * 10.0 else 200.0 })
+
+        near(9.0, assertNotNull(tracker.update(2 * STEP, 0.0, 5.0, 0, 5.0).upcomingGradePercent), 0.3)
+        near(0.0, assertNotNull(tracker.update(12 * STEP, 0.0, 5.0, 1_000, 5.0).upcomingGradePercent), 0.2)
+        // Within 30 m of the end: null rather than noisy short-span grade.
+        assertNull(tracker.update(20 * STEP, 0.0, 5.0, 2_000, 5.0).upcomingGradePercent)
+        // Route without elevation: null.
+        assertNull(RouteTracker(northLine(10)).update(STEP, 0.0, 5.0, 0, 5.0).upcomingGradePercent)
+    }
+
     private companion object {
         const val STEP = 0.001
     }

@@ -47,7 +47,7 @@ enum class MetricCategory(@param:StringRes val labelRes: Int, val metrics: List<
     ),
     ELEVATION(
         R.string.metric_category_elevation,
-        listOf(RideMetric.ALTITUDE, RideMetric.ASCENT, RideMetric.DESCENT, RideMetric.GRADE),
+        listOf(RideMetric.ALTITUDE, RideMetric.ASCENT, RideMetric.DESCENT, RideMetric.GRADE, RideMetric.GRADE_AHEAD),
     ),
     LAP(R.string.metric_category_lap, listOf(RideMetric.LAP_NUMBER, RideMetric.LAP_TIME, RideMetric.LAP_DISTANCE)),
     NAVIGATION(

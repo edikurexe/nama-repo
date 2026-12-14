@@ -58,6 +58,9 @@
     <string name="ride_settings_units">Units</string>
     <string name="ride_settings_metric">Metric (km, m)</string>
     <string name="ride_settings_imperial">Imperial (mi, ft)</string>
+    <string name="ride_settings_grade_unit">Grade unit</string>
+    <string name="ride_settings_grade_percent">Percent (%)</string>
+    <string name="ride_settings_grade_degrees">Degrees (°)</string>
 
     <string name="onboarding_next">Continue</string>
     <string name="onboarding_location_title">Location</string>

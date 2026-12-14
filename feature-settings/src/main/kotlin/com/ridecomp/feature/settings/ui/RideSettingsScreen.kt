@@ -16,6 +16,7 @@ import com.ridecomp.core.config.LapConfig
 import com.ridecomp.core.config.ReminderConfig
 import com.ridecomp.core.config.Units
 import com.ridecomp.core.engine.voice.VoiceSettings
+import com.ridecomp.core.model.GradeUnit
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.ScreenMode
 import com.ridecomp.core.model.UnitSystem
@@ -160,6 +161,15 @@ private fun ScreenAndBattery(settings: RideSettings, onEvent: (RideSettingsUiEve
         ).toImmutableList(),
         selected = settings.unitSystem,
         onSelect = { onEvent(RideSettingsUiEvent.Units(it)) },
+    )
+    ChoiceChips(
+        label = stringResource(R.string.ride_settings_grade_unit),
+        choices = listOf(
+            Choice(GradeUnit.PERCENT, stringResource(R.string.ride_settings_grade_percent)),
+            Choice(GradeUnit.DEGREES, stringResource(R.string.ride_settings_grade_degrees)),
+        ).toImmutableList(),
+        selected = settings.gradeUnit,
+        onSelect = { onEvent(RideSettingsUiEvent.GradeUnits(it)) },
     )
 }
 

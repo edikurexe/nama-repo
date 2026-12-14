@@ -33,6 +33,9 @@ public enum class Surface { ROAD, GRAVEL }
 
 public enum class UnitSystem { METRIC, IMPERIAL }
 
+/** Display unit for slope/grade: cycling standard percent (%) or angle in degrees (°). */
+public enum class GradeUnit { PERCENT, DEGREES }
+
 /** Screen behaviour during a ride (02-DESIGN §6). */
 public enum class ScreenMode { ALWAYS_ON, AUTO_DIM, OFF }
 
@@ -74,6 +77,8 @@ public data class RideSettings(
     /** Volume Up = lap, Volume Down = pause/resume on the ride screen (02-DESIGN §3.4, T2.12). */
     val isVolumeButtonsEnabled: Boolean = false,
     val unitSystem: UnitSystem = UnitSystem.METRIC,
+    /** Slope display unit on ride, climb and route screens. */
+    val gradeUnit: GradeUnit = GradeUnit.PERCENT,
     /** Online map tiles: Wi‑Fi and data, Wi‑Fi only, or never (D-90). */
     val onlineMapMode: OnlineMapMode = OnlineMapMode.ALWAYS,
     /** Space the online map's tile cache may use (T11.11). */

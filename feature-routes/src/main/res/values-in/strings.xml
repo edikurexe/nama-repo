@@ -29,7 +29,7 @@
     <string name="route_climbs_title">TANJAKAN (%1$d)</string>
     <string name="route_no_climbs">Tidak ada tanjakan di rute ini.</string>
     <string name="route_climb_label">Tanjakan %1$d dari %2$d</string>
-    <string name="route_climb_stats">%1$s %2$s · %3$s%% · ↑ %4$s %5$s</string>
+    <string name="route_climb_stats">%1$s %2$s · %3$s · ↑ %4$s %5$s</string>
     <string name="route_map_description">Peta rute</string>
     <string name="route_map_offline">Peta area rute tersedia offline</string>
     <string name="route_map_missing_title">Peta belum tampil</string>

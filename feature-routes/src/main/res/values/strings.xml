@@ -29,7 +29,7 @@
     <string name="route_climbs_title">CLIMBS (%1$d)</string>
     <string name="route_no_climbs">No climbs on this route.</string>
     <string name="route_climb_label">Climb %1$d of %2$d</string>
-    <string name="route_climb_stats">%1$s %2$s · %3$s%% · ↑ %4$s %5$s</string>
+    <string name="route_climb_stats">%1$s %2$s · %3$s · ↑ %4$s %5$s</string>
     <string name="route_map_description">Route map</string>
     <string name="route_map_offline">The map of this route is available offline</string>
     <string name="route_map_missing_title">No map right now</string>

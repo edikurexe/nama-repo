@@ -86,6 +86,9 @@ enum class RideMetric(
     ASCENT(R.string.metric_ascent, MetricUnit.ELEVATION, null, { format.elevation(live.elevation.ascentM) }),
     DESCENT(R.string.metric_descent, MetricUnit.ELEVATION, null, { format.elevation(live.elevation.descentM) }),
     GRADE(R.string.metric_grade, MetricUnit.PERCENT, null, { format.grade(live.elevation.gradePercent) }),
+    GRADE_AHEAD(R.string.metric_grade_ahead, MetricUnit.PERCENT, null, {
+        format.grade(live.route?.upcomingGradePercent)
+    }),
     HEART_RATE(R.string.metric_heart_rate, MetricUnit.BPM, SensorKind.HEART_RATE, {
         format.integer(live.sensors.heartRateBpm)
     }),
@@ -166,7 +169,7 @@ enum class RideMetric(
         MetricUnit.SPEED -> format.speedUnit
         MetricUnit.DISTANCE -> format.distanceUnit
         MetricUnit.ELEVATION, MetricUnit.SHORT_DISTANCE -> format.elevationUnit
-        MetricUnit.PERCENT -> labels.percent
+        MetricUnit.PERCENT -> format.gradeUnitSymbol
         MetricUnit.BPM -> labels.bpm
         MetricUnit.RPM -> labels.rpm
         MetricUnit.WATT -> labels.watt

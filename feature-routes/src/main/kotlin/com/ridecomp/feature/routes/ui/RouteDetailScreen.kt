@@ -151,7 +151,9 @@ private fun RouteContent(
     onOpenOfflineMaps: () -> Unit,
     mapSource: MapSource,
 ) {
-    val format = remember(state.unitSystem) { UnitFormatter(state.unitSystem) }
+    val format = remember(state.unitSystem, state.gradeUnit) {
+        UnitFormatter(state.unitSystem, gradeUnit = state.gradeUnit)
+    }
     var name by rememberSaveable(route.id) { mutableStateOf(route.name) }
     var isDeleteDialogShown by remember { mutableStateOf(false) }
     val reversedName = stringResource(R.string.route_reversed_name, route.name)
@@ -250,7 +252,7 @@ private fun ClimbList(state: RouteDetailUiState, format: UnitFormatter, onMakeSe
                 R.string.route_climb_stats,
                 format.distance(climb.lengthM),
                 format.distanceUnit,
-                format.grade(climb.avgGradePercent),
+                format.gradeWithUnit(climb.avgGradePercent),
                 format.elevation(climb.gainM),
                 format.elevationUnit,
             ),

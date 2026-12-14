@@ -4,6 +4,7 @@ import com.ridecomp.core.engine.map.MapCacheLimit
 import com.ridecomp.core.engine.map.OfflineMapLimit
 import com.ridecomp.core.engine.map.OnlineMapMode
 import com.ridecomp.core.engine.voice.VoiceSettings
+import com.ridecomp.core.model.GradeUnit
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.RiderProfile
 import com.ridecomp.core.model.RidingPosition
@@ -28,6 +29,7 @@ internal object SettingsKeys {
     const val BATTERY_SAVER_ENABLED = "ride.battery_saver_enabled"
     const val VOLUME_BUTTONS_ENABLED = "ride.volume_buttons_enabled"
     const val UNIT_SYSTEM = "app.unit_system"
+    const val GRADE_UNIT = "app.grade_unit"
     const val ONLINE_MAP_MODE = "app.online_map_mode"
     const val THEME = "app.theme"
     const val MAP_CACHE_LIMIT = "app.map_cache_limit"
@@ -119,6 +121,7 @@ internal fun List<SettingEntity>.toRideSettings(): RideSettings {
         isVolumeButtonsEnabled = values[SettingsKeys.VOLUME_BUTTONS_ENABLED]?.toBooleanStrictOrNull()
             ?: defaults.isVolumeButtonsEnabled,
         unitSystem = values[SettingsKeys.UNIT_SYSTEM]?.toEnumOrNull<UnitSystem>() ?: defaults.unitSystem,
+        gradeUnit = values[SettingsKeys.GRADE_UNIT]?.toEnumOrNull<GradeUnit>() ?: defaults.gradeUnit,
         onlineMapMode = values[SettingsKeys.ONLINE_MAP_MODE]?.toEnumOrNull<OnlineMapMode>() ?: defaults.onlineMapMode,
         mapCacheLimit = values[SettingsKeys.MAP_CACHE_LIMIT]?.toEnumOrNull<MapCacheLimit>() ?: defaults.mapCacheLimit,
         offlineMapLimit = values[SettingsKeys.OFFLINE_MAP_LIMIT]?.toEnumOrNull<OfflineMapLimit>()
@@ -145,6 +148,7 @@ internal fun RideSettings.toEntities(): List<SettingEntity> = listOf(
     SettingEntity(SettingsKeys.BATTERY_SAVER_ENABLED, isBatterySaverEnabled.toString()),
     SettingEntity(SettingsKeys.VOLUME_BUTTONS_ENABLED, isVolumeButtonsEnabled.toString()),
     SettingEntity(SettingsKeys.UNIT_SYSTEM, unitSystem.toDbValue()),
+    SettingEntity(SettingsKeys.GRADE_UNIT, gradeUnit.toDbValue()),
     SettingEntity(SettingsKeys.ONLINE_MAP_MODE, onlineMapMode.toDbValue()),
     SettingEntity(SettingsKeys.MAP_CACHE_LIMIT, mapCacheLimit.toDbValue()),
     SettingEntity(SettingsKeys.OFFLINE_MAP_LIMIT, offlineMapLimit.toDbValue()),

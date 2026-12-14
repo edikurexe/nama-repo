@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import com.ridecomp.core.engine.recording.LiveRide
 import com.ridecomp.core.engine.recording.ReminderType
 import com.ridecomp.core.engine.recording.RideAction
+import com.ridecomp.core.engine.route.ClimbConfig
 import com.ridecomp.core.engine.sensors.SensorAlert
 import com.ridecomp.core.engine.sensors.SensorAlertType
 import com.ridecomp.core.engine.sensors.SensorKind
@@ -43,6 +44,7 @@ import com.ridecomp.ui.component.DataField
 import com.ridecomp.ui.component.DataFieldStatus
 import com.ridecomp.ui.component.RecordingIndicator
 import com.ridecomp.ui.component.RideControlButtons
+import com.ridecomp.ui.component.gradeBandColor
 import com.ridecomp.ui.component.RideStatusStrip
 import com.ridecomp.ui.component.StatusIcon
 import com.ridecomp.ui.component.StatusTone
@@ -109,6 +111,10 @@ fun RideField(
     val isStopped by remember(metric) {
         derivedStateOf { metric in MOVING_METRICS && live.value.status != RideStatus.RECORDING }
     }
+    val gradeAheadPercent by remember(metric) {
+        derivedStateOf { live.value.route?.upcomingGradePercent.takeIf { metric == RideMetric.GRADE_AHEAD } }
+    }
+    val valueColor = gradeAheadPercent?.takeIf { it > 0.0 }?.let { gradeBandColor(it, ClimbConfig.GRADE_BANDS_PERCENT) }
     val tagText = tag?.let { stringResource(it.textRes) } ?: zone?.let { stringResource(R.string.ride_tag_zone, it) }
     DataField(
         label = stringResource(metric.labelRes),
@@ -121,6 +127,7 @@ fun RideField(
         },
         tag = tagText,
         tagTone = tag?.tone ?: TagTone.WARN,
+        valueColor = valueColor,
         isHero = isHero,
         modifier = modifier,
     )

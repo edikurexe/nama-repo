@@ -1,6 +1,7 @@
 package com.ridecomp.feature.settings.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.ridecomp.core.model.GradeUnit
 import com.ridecomp.core.model.RideSettings
 import com.ridecomp.core.model.ScreenMode
 import com.ridecomp.core.model.UnitSystem
@@ -30,6 +31,8 @@ sealed interface RideSettingsUiEvent {
 
     data class Units(val system: UnitSystem) : RideSettingsUiEvent
 
+    data class GradeUnits(val unit: GradeUnit) : RideSettingsUiEvent
+
     /** Voice announcements every N km/mi; null = off (T7.1). */
     data class VoiceEvery(val units: Int?) : RideSettingsUiEvent
 
@@ -55,6 +58,7 @@ class RideSettingsViewModel(
             is RideSettingsUiEvent.BatterySaver -> currentState.copy(isBatterySaverEnabled = event.isEnabled)
             is RideSettingsUiEvent.VolumeButtons -> currentState.copy(isVolumeButtonsEnabled = event.isEnabled)
             is RideSettingsUiEvent.Units -> currentState.copy(unitSystem = event.system)
+            is RideSettingsUiEvent.GradeUnits -> currentState.copy(gradeUnit = event.unit)
             is RideSettingsUiEvent.VoiceEvery -> currentState.copy(
                 voice = currentState.voice.copy(everyUnits = event.units),
             )

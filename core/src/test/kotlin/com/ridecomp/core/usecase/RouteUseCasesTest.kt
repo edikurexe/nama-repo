@@ -7,6 +7,7 @@ import com.ridecomp.core.engine.route.RouteBuilder
 import com.ridecomp.core.engine.route.RoutePoint
 import com.ridecomp.core.engine.route.TurnDirection
 import com.ridecomp.core.testing.FakeClock
+import com.ridecomp.core.testing.FakeElevationDemSource
 import com.ridecomp.core.testing.FakeGpxDocumentSource
 import com.ridecomp.core.testing.FakeRouteRepository
 import com.ridecomp.core.testing.TestDispatcherProvider
@@ -112,5 +113,30 @@ class RouteUseCasesTest {
             RouteBuilder.build(points, "New", null, 0).withDetections(),
         )
         assertEquals(guidance(storedId), detected)
+    }
+
+    @Test
+    fun `import enriches GPX missing elevation from DEM and detects climbs`() = runTest {
+        val noEleGpx = """<gpx><trk><trkseg>
+            <trkpt lat="0.000" lon="0"></trkpt>
+            <trkpt lat="0.005" lon="0"></trkpt>
+            <trkpt lat="0.010" lon="0"></trkpt>
+            </trkseg></trk></gpx>"""
+        documents.documents["content://noele"] = noEleGpx
+        val dem = FakeElevationDemSource().apply { elevationOf = { point -> 100.0 + point.latDeg * 10_000.0 } }
+        val import = ImportGpxUseCase(
+            documents,
+            repository,
+            clock,
+            TestDispatcherProvider(StandardTestDispatcher(testScheduler)),
+            dem,
+        )
+
+        val id = assertNotNull((import("content://noele", "Hill") as? Outcome.Success)?.value)
+
+        val route = assertNotNull(repository.observe(id).first())
+        assertTrue(route.ascentM >= 95.0, "ascent ${route.ascentM}")
+        assertTrue(repository.getPoints(id).all { it.elevationM != null })
+        assertTrue(repository.getClimbs(id).isNotEmpty())
     }
 }
