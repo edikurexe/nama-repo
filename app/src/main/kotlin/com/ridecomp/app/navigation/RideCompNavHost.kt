@@ -1,6 +1,8 @@
 package com.ridecomp.app.navigation
 
 import android.os.Bundle
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -161,7 +163,15 @@ object AppRoutes {
  */
 @Composable
 fun RideCompNavHost(navController: NavHostController, startDestination: String, modifier: Modifier = Modifier) {
-    NavHost(navController = navController, startDestination = startDestination, modifier = modifier) {
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = modifier,
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { ExitTransition.None },
+    ) {
         composable(AppRoutes.ONBOARDING) {
             OnboardingRoute(
                 onDone = { navController.navigateClearingBackStack(TopLevelDestination.HOME.route) },

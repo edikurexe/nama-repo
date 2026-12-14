@@ -191,13 +191,13 @@ private fun PreparedDetailMap(
         ready.showRoute(route, stops, colors)
         ready.geoJson(MapSourceIds.ENDPOINTS)?.setGeoJson(route.endpoints())
         map?.let { loaded ->
-            mapView.afterLayout { loaded.fitTo(route, tiltDeg(isTilted), insets, animate = false) }
+            mapView.afterLayout { loaded.fitTo(route, tiltDeg(isTilted), insets) }
         }
     }
     LaunchedEffect(style, isTilted) {
         val ready = style ?: return@LaunchedEffect
         ready.showBuildings3d(isTilted)
-        map?.animateCamera(CameraUpdateFactory.tiltTo(tiltDeg(isTilted)))
+        map?.moveCamera(CameraUpdateFactory.tiltTo(tiltDeg(isTilted)))
     }
     Box(modifier = modifier.semantics { contentDescription = description }) {
         AndroidView(factory = { mapView }, modifier = Modifier.matchParentSize())
@@ -205,9 +205,9 @@ private fun PreparedDetailMap(
         MapControls(
             isTilted = isTilted,
             onToggleTilt = { isTilted = !isTilted },
-            onRecenter = { map?.fitTo(route, tiltDeg(isTilted), insets, animate = true) },
-            onZoomIn = { map?.animateCamera(CameraUpdateFactory.zoomIn()) },
-            onZoomOut = { map?.animateCamera(CameraUpdateFactory.zoomOut()) },
+            onRecenter = { map?.fitTo(route, tiltDeg(isTilted), insets) },
+            onZoomIn = { map?.moveCamera(CameraUpdateFactory.zoomIn()) },
+            onZoomOut = { map?.moveCamera(CameraUpdateFactory.zoomOut()) },
             isCompact = isCompact,
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = RideCompDimens.spacingL),
         )
@@ -357,7 +357,7 @@ private fun MapLibreMap.configureForDetail() {
 
 private class FitInsets(val rightPx: Int, val bottomPx: Int, val isShort: Boolean)
 
-private fun MapLibreMap.fitTo(route: List<MapPoint>, tilt: Double, insets: FitInsets, animate: Boolean) {
+private fun MapLibreMap.fitTo(route: List<MapPoint>, tilt: Double, insets: FitInsets) {
     if (route.size < 2) return
     val bounds = LatLngBounds.Builder().includes(route.map { it.toLatLng() }).build()
     // Tilted, the far end shrinks and the near end grows: leave more room so the line is not cut at the edges.
@@ -369,13 +369,8 @@ private fun MapLibreMap.fitTo(route: List<MapPoint>, tilt: Double, insets: FitIn
     }
     val fit = CameraUpdateFactory.newLatLngBounds(bounds, pad, pad, pad + insets.rightPx, pad + insets.bottomPx)
     val tiltTo = CameraUpdateFactory.tiltTo(tilt)
-    if (animate) {
-        animateCamera(fit)
-        animateCamera(tiltTo)
-    } else {
-        moveCamera(fit)
-        moveCamera(tiltTo)
-    }
+    moveCamera(fit)
+    moveCamera(tiltTo)
 }
 
 /** Speed color: blue (slow), yellow, red (fast); the legend bar uses the same three. */

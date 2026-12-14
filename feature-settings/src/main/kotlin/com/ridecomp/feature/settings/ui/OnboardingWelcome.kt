@@ -2,10 +2,6 @@ package com.ridecomp.feature.settings.ui
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,11 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,12 +43,10 @@ import com.ridecomp.ui.theme.WindowWidthClass
 
 /**
  * First screen of onboarding (T10.12, D-105): the mark, a short promise, a sample of the ride screen and
- * three highlights, then "Mulai". The content slides in once when first shown; nothing loops.
+ * three highlights, then "Mulai". Shown immediately without entrance animations.
  */
 @Composable
 fun WelcomeStep(onStart: () -> Unit) {
-    var isShown by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { isShown = true }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -72,18 +61,13 @@ fun WelcomeStep(onStart: () -> Unit) {
                 ),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            AnimatedVisibility(
-                visible = isShown,
-                enter = fadeIn(tween(ENTER_MS)) + slideInVertically(tween(ENTER_MS)) { it / SLIDE_FRACTION },
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
-                    Brand()
-                    Headline()
-                    // The sample card is only a picture: below 360 dp it gives way to the button (T13.5).
-                    if (RideCompTheme.widthClass == WindowWidthClass.REGULAR) SampleRideCard()
-                    Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
-                        WELCOME_FEATURES.forEach { Feature(it) }
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.blockGap)) {
+                Brand()
+                Headline()
+                // The sample card is only a picture: below 360 dp it gives way to the button (T13.5).
+                if (RideCompTheme.widthClass == WindowWidthClass.REGULAR) SampleRideCard()
+                Column(verticalArrangement = Arrangement.spacedBy(RideCompDimens.spacingSm)) {
+                    WELCOME_FEATURES.forEach { Feature(it) }
                 }
             }
             Column(
@@ -243,8 +227,6 @@ private fun Feature(feature: WelcomeFeature) {
 
 /** A sample number on a picture of the screen, not data: same in every language. */
 private const val SAMPLE_SPEED = "27.4"
-private const val ENTER_MS = 450
-private const val SLIDE_FRACTION = 8
 
 @ThemePreviews
 @Composable
